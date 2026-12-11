@@ -221,7 +221,7 @@ export const CASE_STUDIES_PT: CaseStudy[] = [
     accent: "#141433",
     tagline: "Um matching engine de ordens multiativos em que cada decisão de arquitetura está documentada e é garantida por testes.",
     role: "Autor",
-    period: "2025",
+    period: "2024",
     stack: ["Java 21", "Spring Boot 3.3", "LMAX Disruptor 4", "Virtual Threads", "PostgreSQL 16", "Kafka 3.7 + Avro", "Redis 7", "gRPC", "ArchUnit", "JMH", "Gatling"],
     problem: [
       "Uma bolsa precisa casar ordens de compra e venda por prioridade de preço-tempo, nunca perder uma ordem, nunca casar a mesma ordem duas vezes, e fazer isso em microssegundos enquanto milhares de clientes martelam ao mesmo tempo.",
@@ -327,7 +327,7 @@ export const CASE_STUDIES_PT: CaseStudy[] = [
     accent: "#0c1f5c",
     tagline: "Uma voz para crianças autistas não verbais: uma prancha de símbolos que fala, funciona offline e cresce com cada criança.",
     role: "Autor",
-    period: "2026 · MVP",
+    period: "2024 · MVP",
     stack: ["Java 17", "Spring Boot 3.4", "PWA", "Service Worker", "Web Speech (TTS)", "H2 → PostgreSQL"],
     problem: [
       "Estima-se que entre 270 e 330 mil crianças no Brasil sejam autistas não verbais ou minimamente verbais. Para elas, uma prancha de comunicação não é um acessório: é a diferença entre dizer \"estou com dor\", \"quero água\" ou \"eu te amo\", e não dizer nada.",

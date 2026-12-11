@@ -34,7 +34,7 @@ export const LINK_SOCIALS = [
   { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/rodrigoscharp" },
   { id: "github", label: "GitHub", href: "https://github.com/rodrigoscharp" },
   { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@rodrigoscharp" },
-  { id: "email", label: "E-mail", href: "mailto:rodrigoscharp@gmail.com" },
+  { id: "email", label: "E-mail", href: "mailto:contato@rodrigoscharp.com" },
 ] as const;
 
 export const LINK_CARDS: LinkCard[] = [

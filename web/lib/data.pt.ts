@@ -1,4 +1,4 @@
-import { CASES, METRICS, NAV, ROWS, type Case, type Row } from "@/lib/data";
+import { CASES, METRICS, NAV, type Case } from "@/lib/data";
 
 /* Portuguese copies of the visible text in lib/data.ts. Everything else
    (hrefs, images, slugs, numbers) is spread from the English entries so the
@@ -62,19 +62,3 @@ export const CASES_PT: Case[] = [
     insights: [{ value: "Startup", label: "cada loja comparada todos os dias com lojas do mesmo perfil" }],
   },
 ];
-
-const ROW_TITLES_PT = [
-  "Muno — PDV e Cardápio Digital",
-  "MyHub — SaaS de Produtividade",
-  "Campo — Consultor de Campo Virtual para Franquias",
-  "PixLab — Laboratório de Conciliação de Pix e Boleto",
-  "PONTE — App de CAA para Crianças Autistas",
-  "Athena — Motor de Casamento de Ordens",
-  "WalletCore — API de Carteira Digital",
-];
-
-export const ROWS_PT: Row[] = ROWS.map((r, i) => ({
-  ...r,
-  year: r.year.replace("Now", "Hoje"),
-  title: ROW_TITLES_PT[i] ?? r.title,
-}));

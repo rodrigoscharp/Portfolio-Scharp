@@ -252,7 +252,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     accent: "#141433",
     tagline: "A multi-asset order matching engine where every architectural decision is written down and enforced by tests.",
     role: "Author",
-    period: "2025",
+    period: "2024",
     stack: ["Java 21", "Spring Boot 3.3", "LMAX Disruptor 4", "Virtual Threads", "PostgreSQL 16", "Kafka 3.7 + Avro", "Redis 7", "gRPC", "ArchUnit", "JMH", "Gatling"],
     problem: [
       "An exchange has to match buy and sell orders by price-time priority, never lose an order, never match one twice, and do it in microseconds while thousands of clients hammer it at once.",
@@ -358,7 +358,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     accent: "#0c1f5c",
     tagline: "A voice for non-verbal autistic children: a symbol board that speaks, works offline and grows with each child.",
     role: "Author",
-    period: "2026 · MVP",
+    period: "2024 · MVP",
     stack: ["Java 17", "Spring Boot 3.4", "PWA", "Service Worker", "Web Speech (TTS)", "H2 → PostgreSQL"],
     problem: [
       "An estimated 270 to 330 thousand children in Brazil are non-verbal or minimally verbal autistic. For them, a communication board is not an accessory: it is the difference between saying \"I'm in pain\", \"I want water\" or \"I love you\", and saying nothing.",

@@ -1,117 +1,219 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useSpring,
-} from "framer-motion";
-import Reveal from "@/components/Reveal";
-import { ROWS, type Row } from "@/lib/data";
-import { ROWS_PT } from "@/lib/data.pt";
-import { useL, useLang } from "@/lib/i18n";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import ProjectVisual from "@/components/ProjectVisual";
+import { ArrowUpRight } from "@/components/Icons";
+import Title from "@/components/Title";
+import { useLang } from "@/lib/i18n";
+import { palette, startGradient } from "@/lib/liveGradient";
+import { morphName, setOrigin, useOrigin, type Place } from "@/lib/morph";
+import { PROJECT_LIGHT, STOPS, type Stop } from "@/lib/timeline";
 
-const cta: Record<NonNullable<Row["cta"]>, { label: [string, string]; cls: string }> = {
-  case: { label: ["Case Study", "Estudo de caso"], cls: "bg-[#eb6c34]" },
-  live: { label: ["Website Live", "Ver site"], cls: "bg-ink text-bg!" },
-  repo: { label: ["View Repo", "Ver repositório"], cls: "bg-accent-2" },
-  soon: { label: ["Em breve", "Em breve"], cls: "bg-ink/35" },
-};
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const YEARS = [...new Set(STOPS.map((s) => s.year))].map((year) => ({
+  year,
+  stops: STOPS.map((s, i) => ({ s, i })).filter(({ s }) => s.year === year),
+}));
+const COLORS = STOPS.map((s) => palette(PROJECT_LIGHT[s.slug]));
 
-export default function Timeline() {
-  const [hover, setHover] = useState<number | null>(null);
+function Figure({ s, wide = false }: { s: Stop; wide?: boolean }) {
   const { t } = useLang();
-  const rows = useL(ROWS, ROWS_PT);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 260, damping: 26, mass: 0.6 });
-  const sy = useSpring(y, { stiffness: 260, damping: 26, mass: 0.6 });
+  return (
+    <div className={`absolute text-white ${wide ? "left-[5%] top-[9%] w-[34%]" : "inset-x-[7%] top-[7%]"}`}>
+      <p className={`display whitespace-nowrap leading-none ${wide ? "text-[clamp(36px,7cqw,72px)]" : "text-[clamp(40px,14cqw,80px)]"}`}>
+        {s.number.value}
+      </p>
+      <p className="mt-[0.5em] text-[clamp(15px,2cqw,18px)] leading-snug text-white/85">{t(...s.number.label)}</p>
+    </div>
+  );
+}
+
+function CaseLink({ s, onOpen }: { s: Stop; onOpen: () => void }) {
+  const { t } = useLang();
+  return (
+    <Link
+      href={`/work/${s.slug}`}
+      onClick={onOpen}
+      aria-label={`${t("Case study", "Estudo de caso")}: ${s.name}`}
+      className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full bg-ink px-6 py-2.5 text-[15px] font-medium text-bg transition-transform hover:scale-[1.04]"
+    >
+      {t("Case study", "Estudo de caso")} <ArrowUpRight className="h-[1em] w-[1em]" />
+    </Link>
+  );
+}
+
+/* Desktop: one tile that turns into whichever project is picked. Its light melts from one project's colour to the next. */
+function Stage({ active, onOpen }: { active: number; onOpen: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const target = useRef(active);
+  const reduce = useReducedMotion();
+  const s = STOPS[active];
+
+  useEffect(() => {
+    target.current = active;
+  }, [active]);
+
+  useEffect(() => {
+    if (!canvas.current) return;
+    const now = Float32Array.from(COLORS[target.current]);
+    const step = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0.09;
+    return startGradient(canvas.current, {
+      kind: "silk",
+      seed: 3.1,
+      colors: () => {
+        const to = COLORS[target.current];
+        for (let k = 0; k < now.length; k++) now[k] += (to[k] - now[k]) * step;
+        return now;
+      },
+    });
+  }, []);
 
   return (
-    <section id="timeline" className="px-5 pb-28 md:px-8 md:pb-44">
-      <Reveal>
-        <h2 className="mb-10 font-display text-[clamp(2.8rem,6vw,5.4rem)] font-extrabold leading-none tracking-[-0.05em] [font-stretch:100%] md:mb-14">
-          {t("Projects Timeline", "Linha do tempo")}
-        </h2>
-      </Reveal>
+    <Link
+      href={`/work/${s.slug}`}
+      onClick={onOpen}
+      aria-hidden
+      tabIndex={-1}
+      className="relative block h-[clamp(320px,50svh,470px)] overflow-hidden rounded-[28px] border border-line bg-[#07060f] [container-type:inline-size]"
+    >
+      <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
+      <span className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-black/60 to-transparent" />
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={s.slug}
+          className="absolute inset-0"
+          initial={{ opacity: 0, y: reduce ? 0 : 44 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.55, delay: 0.12, ease: EASE } }}
+          exit={{ opacity: 0, y: reduce ? 0 : -28, transition: { duration: 0.18 } }}
+        >
+          <Figure s={s} wide />
+          <div className="absolute inset-y-0 right-0 w-[60%] [container-type:inline-size]">
+            <ProjectVisual s={s} wide />
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </Link>
+  );
+}
 
-      <div
-        onMouseMove={(e) => {
-          x.set(e.clientX + 24);
-          y.set(e.clientY - 90);
-        }}
-        onMouseLeave={() => setHover(null)}
-      >
-        <div className="hidden grid-cols-[42%_1fr_auto] pb-3 text-[12px] font-bold uppercase md:grid">
-          <span>{t("Year", "Ano")}</span>
-          <span>{t("Projects", "Projetos")}</span>
-          <span className="invisible">{t("Action", "Ação")}</span>
+/* Phones: each project carries its own tile, with a plain CSS light. */
+function Tile({ s, onOpen }: { s: Stop; onOpen: () => void }) {
+  const c = PROJECT_LIGHT[s.slug];
+  return (
+    <Link
+      href={`/work/${s.slug}`}
+      onClick={onOpen}
+      aria-hidden
+      tabIndex={-1}
+      className="relative block aspect-[1/1.02] overflow-hidden rounded-[20px] border border-line [container-type:inline-size]"
+      style={{ background: `linear-gradient(165deg, ${c[0]} 30%, ${c[1]} 52%, ${c[2]} 76%, ${c[3]} 100%)` }}
+    >
+      <Figure s={s} />
+      <ProjectVisual s={s} />
+    </Link>
+  );
+}
+
+export default function Timeline() {
+  const { t } = useLang();
+  const origin = useOrigin();
+  const [active, setActive] = useState(() => Math.max(0, STOPS.findIndex((x) => origin && origin.place !== "card" && x.slug === origin.slug)));
+  const open = (slug: string, place: Place) => () => setOrigin({ slug, place });
+  // Phones: opening a project closes the one above it. Holds the tapped row
+  // where it was on screen instead of letting the page jump under the finger.
+  const held = useRef<{ el: HTMLElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!held.current) return;
+    const { el, top } = held.current;
+    held.current = null;
+    window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: "instant" });
+  }, [active]);
+
+  const pick = (i: number, el: HTMLElement) => {
+    if (i === active) return;
+    held.current = { el, top: el.getBoundingClientRect().top };
+    setActive(i);
+  };
+
+  const s = STOPS[active];
+  return (
+    <section id="timeline" className="scroll-mt-6 mx-auto max-w-[1434px] px-[clamp(12px,1.5vw,22px)] pb-28 md:pb-40">
+      <Title className="mb-8 md:mb-12">{t("Projects Timeline", "Linha do tempo")}</Title>
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-start lg:gap-[clamp(32px,4vw,72px)]">
+        <div className="relative pl-8">
+          <span aria-hidden className="absolute bottom-2 left-[7px] top-2 w-[2px] rounded-full bg-line" />
+          {YEARS.map(({ year, stops }) => (
+            <div key={year} className="pb-4 last:pb-0">
+              <h3 className="display pb-1 text-[clamp(1.9rem,2.6vw,2.4rem)] leading-none text-[var(--hero-accent)]">{year}</h3>
+              <ol>
+                {stops.map(({ s: stop, i }) => {
+                  const on = i === active;
+                  return (
+                    <li key={stop.slug} className="max-lg:border-b max-lg:border-line max-lg:last:border-0">
+                      <button
+                        type="button"
+                        aria-expanded={on}
+                        onPointerEnter={(e) => e.pointerType === "mouse" && window.innerWidth >= 1024 && setActive(i)}
+                        onFocus={(e) => e.currentTarget.matches(":focus-visible") && window.innerWidth >= 1024 && setActive(i)}
+                        onClick={(e) => pick(i, e.currentTarget)}
+                        className={`relative flex min-h-[54px] w-full flex-wrap items-center gap-x-4 py-2 text-left transition-colors ${
+                          on ? "text-ink" : "text-ink-soft hover:text-ink"
+                        }`}
+                      >
+                        {/* The stop on the line; the light slides to the picked one. */}
+                        <span aria-hidden className="absolute -left-[28px] top-1/2 -mt-1 h-2 w-2 rounded-full bg-ink-soft" />
+                        {on && (
+                          <motion.span
+                            layoutId="timeline-light"
+                            aria-hidden
+                            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                            className="absolute -left-8 top-1/2 -mt-2 h-4 w-4 rounded-full bg-white shadow-[0_0_0_4px_#4b32ff,0_0_22px_7px_rgba(109,88,255,0.75)]"
+                          />
+                        )}
+                        <span className="text-[clamp(1.5rem,2vw,1.9rem)] font-semibold leading-none tracking-[-0.03em]">{stop.name}</span>
+                        <span className="text-[15px] leading-tight">
+                          {t(...stop.kind)}
+                          {stop.ongoing && t(", to now", ", até hoje")}
+                        </span>
+                      </button>
+                      {on && (
+                        <div className="pb-7 pt-2 lg:hidden">
+                          <ViewTransition name={morphName(stop.slug, "tile")} share="case-morph" default="none">
+                            <div>
+                              <Tile s={stop} onOpen={open(stop.slug, "tile")} />
+                            </div>
+                          </ViewTransition>
+                          <p className="mt-5 text-[17px] leading-relaxed">{t(...stop.line)}</p>
+                          <p className="mb-5 mt-2 text-[15px] text-ink-soft">{stop.stack.join(", ")}</p>
+                          <CaseLink s={stop} onOpen={open(stop.slug, "tile")} />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
         </div>
 
-        <ul className="border-t border-ink md:border-t-0">
-          {rows.map((r, i) => (
-            <li
-              key={r.href ?? r.title}
-              onMouseEnter={() => setHover(i)}
-              className="border-b border-ink"
-            >
-              <motion.div
-                animate={{ x: hover === i ? 14 : 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 26 }}
-                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-5 md:grid-cols-[42%_1fr_auto] md:py-[1.35rem]"
-              >
-                <span className="order-1 text-[13px] font-semibold text-ink-soft md:order-none md:text-[20px] md:font-semibold">
-                  {r.year}
-                </span>
-                <span className="order-3 col-span-2 text-[19px] font-normal leading-snug md:order-none md:col-span-1 md:text-[22px]">
-                  {r.title}
-                </span>
-                {!r.cta ? null : r.cta === "soon" ? (
-                  <span
-                    className={`order-2 cursor-default justify-self-end rounded-full px-5 py-2.5 text-[13px] tracking-[0.06em] text-white md:order-none md:px-7 md:py-3 ${cta[r.cta].cls}`}
-                  >
-                    {t(...cta[r.cta].label)}
-                  </span>
-                ) : (
-                  <a
-                    href={r.href}
-                    target={r.href?.startsWith("http") ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    className={`order-2 justify-self-end rounded-full px-5 py-2.5 text-[13px] tracking-[0.06em] text-white transition-transform duration-200 hover:scale-[1.04] md:order-none md:px-7 md:py-3 ${cta[r.cta].cls}`}
-                  >
-                    {t(...cta[r.cta].label)}
-                  </a>
-                )}
-              </motion.div>
-            </li>
-          ))}
-        </ul>
+        <div className="hidden lg:block">
+          <ViewTransition name={morphName(s.slug, "stage")} share="case-morph" default="none">
+            <div>
+              <Stage active={active} onOpen={open(s.slug, "stage")} />
+            </div>
+          </ViewTransition>
+          <div className="mt-6 flex min-h-[92px] items-start justify-between gap-10">
+            <div className="max-w-[36em]">
+              <p className="text-[18px] leading-snug">{t(...s.line)}</p>
+              <p className="mt-2 text-[15px] text-ink-soft">{s.stack.join(", ")}</p>
+            </div>
+            <CaseLink s={s} onOpen={open(s.slug, "stage")} />
+          </div>
+        </div>
       </div>
-
-      <AnimatePresence>
-        {hover !== null && rows[hover].image && (
-          <motion.div
-            key="preview"
-            aria-hidden
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={{ duration: 0.18 }}
-            style={{ x: sx, y: sy }}
-            className="pointer-events-none fixed left-0 top-0 z-40 hidden h-[170px] w-[270px] overflow-hidden rounded-xl border border-ink bg-paper shadow-xl md:block"
-          >
-            <Image
-              src={rows[hover].image!}
-              alt=""
-              fill
-              sizes="270px"
-              className="object-cover object-left-top"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

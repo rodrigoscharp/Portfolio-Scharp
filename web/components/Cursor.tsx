@@ -1,98 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "framer-motion";
+import { useEffect, useRef } from "react";
 
-/* Frosted-lens cursor: a large blurred circle that trails the pointer, swells over
-   interactive elements and shows a rotating "SCROLL" ring while over the hero. */
+const CLICKABLE = "a,button,[role=switch],[data-cursor=hover],label,summary";
+const TEXT = "input,textarea,[contenteditable=true]";
+
+/* The site's cursor: a folded-paper arrow, violet on one face and indigo on
+   the other. Over anything clickable it lights up and leans in. Mouse only;
+   text fields keep the native caret. Moves by writing styles directly, so a
+   mouse move never renders React. The arrow's tip is the click point. */
 export default function Cursor() {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(false);
-  const [mode, setMode] = useState<"idle" | "hover" | "hero">("idle");
-  const [down, setDown] = useState(false);
-
-  const x = useMotionValue(-200);
-  const y = useMotionValue(-200);
-  const sx = useSpring(x, { stiffness: 140, damping: 20, mass: 0.7 });
-  const sy = useSpring(y, { stiffness: 140, damping: 20, mass: 0.7 });
+  const el = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const cursor = el.current;
+    if (!cursor || !window.matchMedia("(pointer: fine)").matches) return;
+    const root = document.documentElement;
 
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      x.set(e.clientX);
-      y.set(e.clientY);
-      if (reduce) {
-        sx.jump(e.clientX);
-        sy.jump(e.clientY);
-      }
-      // Hidden over map nodes and inside the hero's x-ray lens, which is its own cursor.
-      // Also hidden over the header and Beto, where its blur would cover text.
-      const ds = document.documentElement.dataset;
-      const t = e.target as Element | null;
-      setShown(ds.cursor !== "off" && ds.xray !== "on" && !t?.closest("header,[data-no-cursor]"));
-      if (t?.closest("a,button,[role=switch],[data-cursor=hover]")) setMode("hover");
-      else if (t?.closest("#top")) setMode("hero");
-      else setMode("idle");
+    const hide = () => {
+      cursor.dataset.on = "0";
+      root.classList.remove("has-cursor");
     };
-    const leave = () => setShown(false);
-    // Embedded scenes (the Orbz stage) report pointer moves the page can't see.
-    window.addEventListener("cursor-hide", leave);
-    const dn = () => setDown(true);
-    const up = () => setDown(false);
+    const move = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (e.pointerType !== "mouse" || t?.closest(TEXT)) return hide();
+      cursor.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
+      cursor.dataset.on = "1";
+      cursor.dataset.hot = t?.closest(CLICKABLE) ? "1" : "0";
+      root.classList.add("has-cursor");
+    };
+    const down = () => (cursor.dataset.down = "1");
+    const up = () => (cursor.dataset.down = "0");
 
     window.addEventListener("pointermove", move);
-    document.documentElement.addEventListener("pointerleave", leave);
-    window.addEventListener("pointerdown", dn);
+    window.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
+    root.addEventListener("pointerleave", hide);
+    // Embedded scenes (the Orbz stage) report pointer moves the page can't see.
+    window.addEventListener("cursor-hide", hide);
     return () => {
+      hide();
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("cursor-hide", leave);
-      document.documentElement.removeEventListener("pointerleave", leave);
-      window.removeEventListener("pointerdown", dn);
+      window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);
+      root.removeEventListener("pointerleave", hide);
+      window.removeEventListener("cursor-hide", hide);
     };
-  }, [x, y, sx, sy, reduce]);
-
-  const scale = down ? 0.75 : mode === "hover" ? 1.45 : mode === "hero" ? 1.1 : 0.85;
+  }, []);
 
   return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[60]"
-      style={{ x: sx, y: sy }}
-    >
-      <motion.div
-        className="-ml-[60px] -mt-[60px] grid h-[120px] w-[120px] place-items-center rounded-full bg-bg/45 backdrop-blur-[6px]"
-        animate={{ scale, opacity: shown ? 0.92 : 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      >
-        {mode === "hero" && (
-          <svg
-            viewBox="0 0 120 120"
-            className="h-full w-full animate-[sticker-spin_10s_linear_infinite]"
-          >
-            <defs>
-              <path id="ring" d="M60 60 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0" />
-            </defs>
-            <text
-              className="fill-ink"
-              fontSize="10"
-              fontWeight="500"
-              letterSpacing="3.2"
-              style={{ textTransform: "uppercase" }}
-            >
-              <textPath href="#ring">✦ Scroll ✦ Scroll ✦ Scroll ✦ Scroll</textPath>
-            </text>
-          </svg>
-        )}
-      </motion.div>
-    </motion.div>
+    <div ref={el} aria-hidden className="cursor-arrow">
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <path className="cursor-edge" d="M3 3 L28 13 L16.5 16.5 L13 28 Z" />
+        <path className="cursor-face" d="M3 3 L28 13 L16.5 16.5 Z" />
+        <path className="cursor-fold" d="M3 3 L16.5 16.5 L13 28 Z" />
+      </svg>
+    </div>
   );
 }

@@ -1,37 +1,38 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #fffcf3;
-  --ink: #030309;
-  --ink-soft: #222222;
-  --paper: #fcfaf8;
-  --accent: #fd601a;
-  --accent-2: #9342fc;
-  --success: #3cb04c;
-  --cursor-a: #3a3a40;
-  --cursor-b: #030309;
-  --cursor-halo: #f4f4f4;
-  color-scheme: light;
-}
-
-html[data-theme="dark"] {
-  --bg: #0e0e13;
-  --ink: #f4f1e8;
-  --ink-soft: #d6d3ca;
-  --paper: #1a1a21;
-  --accent: #ff7a3a;
-  --accent-2: #b98bff;
-  --cursor-a: #ffffff;
-  --cursor-b: #cfcfd6;
-  --cursor-halo: #0e0e13;
+  --bg: #000000;
+  --ink: #f5f5f7;
+  --ink-soft: #bdbdca;
+  --paper: #0d0d10;
+  --line: rgba(255, 255, 255, 0.18);
+  --accent: #8b7dff;
+  --accent-2: #8b7dff;
+  --success: #4be08a;
+  --seam: #26262a;
+  --hero-accent: #c3bbff;
   color-scheme: dark;
 }
 
+/* Light mode, from the switch in the hero's name. */
+html[data-theme="light"] {
+  --bg: #f6f6f9;
+  --ink: #08080c;
+  --ink-soft: #464552;
+  --paper: #ffffff;
+  --line: rgba(0, 0, 0, 0.16);
+  --accent: #4b32ff;
+  --accent-2: #4b32ff;
+  --seam: #d5d5dc;
+  --hero-accent: #4b32ff;
+  color-scheme: light;
+}
 @theme inline {
   --color-bg: var(--bg);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-paper: var(--paper);
+  --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-success: var(--success);
@@ -47,29 +48,8 @@ html {
   background: var(--bg);
 }
 
-/* Circle Blur theme transition (BeUI): new theme reveals as an expanding, de-blurring circle */
-html[data-vt="circle-blur"]::view-transition-old(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-html[data-vt="circle-blur"]::view-transition-new(root) {
-  mix-blend-mode: normal;
-  animation: circle-blur-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes circle-blur-reveal {
-  from {
-    clip-path: circle(0% at var(--vt-origin, 50% 100%));
-    filter: blur(8px);
-  }
-  to {
-    clip-path: circle(150% at var(--vt-origin, 50% 100%));
-    filter: blur(0px);
-  }
-}
-
 body {
-  background: var(--bg);
+  /* No background: the live gradient sits behind the body, over <html>'s colour. */
   color: var(--ink);
   font-family: var(--font-poppins), system-ui, sans-serif;
   overflow-x: hidden;
@@ -91,21 +71,12 @@ body {
   line-height: 0.86;
 }
 
-.display-tight {
-  font-family: var(--font-archivo), sans-serif;
-  font-weight: 900;
-  font-stretch: 88%;
-  letter-spacing: -0.06em;
-  line-height: 0.9;
-  text-transform: uppercase;
-}
-
-/* Events page titles: same Archivo family as the home headings, slightly narrower so long names fit */
+/* Events page titles: the home hero's type, at the events' own line height */
 .events-title {
   font-family: var(--font-archivo), sans-serif;
   font-weight: 900;
-  font-stretch: 100%;
-  letter-spacing: -0.03em;
+  font-stretch: 125%;
+  letter-spacing: -0.045em;
 }
 
 .dotmatrix {
@@ -137,14 +108,9 @@ body {
   50% { transform: scaleY(0.35); }
 }
 
-@keyframes sticker-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 ::selection {
-  background: #acacac;
+  background: #5b4bff;
+  color: #fff;
 }
 
 /* Data moving along architecture diagram edges. */
@@ -166,4 +132,256 @@ body {
    client switches language (removed by LangProvider, 1.5 s failsafe inline). */
 html.lang-pending body {
   opacity: 0;
+}
+
+/* Live background (LiveGradient). The CSS gradient only shows without WebGL. */
+.live-gradient {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100lvh;
+  pointer-events: none;
+  background: linear-gradient(to top, #3a22ff, #12066b 22%, transparent 48%);
+}
+@media print {
+  .live-gradient {
+    display: none;
+  }
+}
+
+/* Custom cursor (Cursor.tsx). */
+html.has-cursor,
+html.has-cursor *:not(input):not(textarea) {
+  cursor: none !important;
+}
+.cursor-arrow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.cursor-arrow[data-on="1"] {
+  opacity: 1;
+}
+/* Offset puts the drawn tip (2,2) on the pointer; turns and scales around it. */
+.cursor-arrow svg {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  overflow: visible;
+  transform-origin: 2px 2px;
+  filter: drop-shadow(0 2px 5px rgba(10, 5, 60, 0.45));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+.cursor-edge {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.cursor-face,
+.cursor-fold {
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+.cursor-face {
+  fill: #a99dff;
+  stroke: #a99dff;
+}
+.cursor-fold {
+  fill: #3a22ff;
+  stroke: #3a22ff;
+}
+.cursor-arrow[data-hot="1"] svg {
+  transform: rotate(-14deg) scale(1.14);
+  filter: drop-shadow(0 0 9px rgba(139, 125, 255, 0.95));
+}
+.cursor-arrow[data-hot="1"] .cursor-face {
+  fill: #c3bbff;
+  stroke: #c3bbff;
+}
+.cursor-arrow[data-hot="1"] .cursor-fold {
+  fill: #6f5cff;
+  stroke: #6f5cff;
+}
+.cursor-arrow[data-down="1"] svg {
+  transform: scale(0.86);
+}
+
+/* Timeline: light running down the link between two steps. */
+.flow-link {
+  background: linear-gradient(to bottom, transparent, #fff, transparent) 0 -100% / 100% 50% no-repeat rgba(255, 255, 255, 0.25);
+  animation: flow-link 1.8s ease-in-out var(--d, 0s) infinite;
+}
+@keyframes flow-link {
+  to {
+    background-position: 0 200%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-link {
+    animation: none;
+  }
+}
+
+/* Case study: the tile the visitor opened grows into the top of its page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.case-morph) {
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.15, 1);
+}
+::view-transition-image-pair(.case-morph) {
+  overflow: clip;
+  border-radius: 28px;
+}
+::view-transition-old(.case-morph),
+::view-transition-new(.case-morph) {
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+/* The old picture stays solid under the new one, and a blur covers the swap,
+   so the two never read as a double exposure. */
+::view-transition-old(.case-morph) {
+  animation: none;
+}
+::view-transition-new(.case-morph) {
+  animation: case-in 0.2s 0.22s linear both;
+}
+::view-transition-image-pair(.case-morph) {
+  animation: case-blur 0.65s linear both;
+}
+@keyframes case-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes case-blur {
+  35%,
+  60% {
+    filter: blur(16px);
+  }
+}
+/* The cursor keeps moving on top of any transition. */
+.cursor-arrow {
+  view-transition-name: cursor;
+}
+::view-transition-group(cursor) {
+  z-index: 200;
+  animation: none;
+}
+::view-transition-old(cursor) {
+  display: none;
+}
+::view-transition-new(cursor) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* A switch waiting to be turned on glows faintly. */
+.switch-off {
+  animation: switch-wait 2.6s ease-in-out infinite;
+}
+@keyframes switch-wait {
+  0%,
+  100% {
+    box-shadow: inset 0 0.02em 0.03em rgba(255, 255, 255, 0.2), 0 0 0.12em 0 rgba(75, 50, 255, 0.4);
+  }
+  50% {
+    box-shadow: inset 0 0.02em 0.03em rgba(255, 255, 255, 0.2), 0 0 0.6em 0.08em rgba(75, 50, 255, 0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch-off {
+    animation: none;
+  }
+}
+
+/* Small print stays readable once the contact's light is on. */
+html[data-lit]:not([data-theme="light"]) footer {
+  --ink-soft: #e9e6ff;
+  --line: rgba(255, 255, 255, 0.45);
+}
+html[data-lit][data-theme="light"] footer {
+  --ink-soft: #2a2740;
+  --line: rgba(0, 0, 0, 0.4);
+}
+
+/* Section titles: an unlit word that a violet light crosses and leaves lit.
+   The gradient is three times the title's width and slides past it. */
+.title-light {
+  --unlit: #24242c;
+  color: transparent;
+  background: linear-gradient(100deg, var(--ink) 36%, #c3bbff 44%, #8b7dff 50%, #3a22ff 57%, var(--unlit) 64%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  line-height: 0.98;
+  /* Room for the descenders, which the clip would cut off. */
+  padding-bottom: 0.2em;
+  margin-top: -0.04em;
+}
+html[data-theme="light"] .title-light {
+  --unlit: #d3d3dd;
+}
+.title-light[data-seen] {
+  background-position: 0 0;
+  transition: background-position 1.5s cubic-bezier(0.45, 0, 0.35, 1) 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-light {
+    background: none;
+    color: inherit;
+  }
+}
+
+/* Changing mode (lib/flood.ts): the wave is drawn over both pictures of the
+   page, and the hero's switch stays live on top of it. */
+.flood {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  view-transition-name: flood;
+}
+html[data-vt]::view-transition-old(root),
+html[data-vt]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt="dusk"]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-vt] #top [role="switch"] {
+  view-transition-name: lamp;
+}
+::view-transition-group(flood) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-group(lamp) {
+  z-index: 2;
+  animation: none;
+}
+::view-transition-old(flood),
+::view-transition-old(lamp) {
+  display: none;
+}
+::view-transition-new(flood),
+::view-transition-new(lamp) {
+  animation: none;
+  mix-blend-mode: normal;
 }

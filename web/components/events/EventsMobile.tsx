@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { EVENTS } from "@/lib/events";
+import EventsLight from "@/components/events/EventsLight";
+import { EVENTS, LOOK } from "@/lib/events";
 import { EVENTS_PT } from "@/lib/events.pt";
 import { useL, useLang } from "@/lib/i18n";
 import { quadMatrix3d } from "@/lib/quad";
 
-const INTRO = { bg: "#0d0d0d", accent: "#46647f", ink: "#ffffff" };
 const N = EVENTS.length;
 
 const titleSize = (len: number, mobile: boolean) => {
@@ -132,30 +132,20 @@ export default function EventsMobile() {
   const intro = index === 0;
   const active = index - 1;
   const ev = intro ? null : events[active];
-  const bg = ev?.bg ?? INTRO.bg;
-  const accent = ev?.accent ?? INTRO.accent;
-  const ink = ev?.ink ?? INTRO.ink;
+  const { accent, ink } = LOOK;
   const soft = `color-mix(in srgb, ${ink} 38%, transparent)`;
 
   const trackY = intro ? vp.h - stackTop : -active * pitch;
 
-  const nav = "text-[13px] font-bold uppercase tracking-[2px] md:text-[14px]";
+  const nav = "text-[13px] font-normal uppercase tracking-wide md:text-[14px]";
 
   return (
     <div
-      className="fixed inset-0 select-none overflow-hidden font-[family-name:var(--font-poppins)]"
+      className="fixed inset-0 select-none overflow-hidden bg-black font-[family-name:var(--font-poppins)]"
       style={{ color: ink }}
     >
-      <motion.div
-        className="absolute inset-0"
-        animate={{ backgroundColor: bg }}
-        transition={{ duration: 1.1, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute left-0 top-0 h-full w-[6px] md:w-[10px]"
-        animate={{ backgroundColor: accent }}
-        transition={{ duration: 1.1, ease: "easeInOut" }}
-      />
+      <EventsLight index={index} level={intro ? 0.55 : 0.8} />
+      <div className="absolute left-0 top-0 h-full w-[6px] bg-[#8b7dff] md:w-[10px]" />
 
       {/* nav */}
       <motion.div
@@ -232,12 +222,12 @@ export default function EventsMobile() {
             >
               <h1
                 className="events-title text-[clamp(2.8rem,7.4vw,6.6rem)] leading-none"
-                style={{ color: accent, WebkitTextStroke: "0.02em currentColor" }}
+                style={{ color: accent }}
               >
                 {t("Events", "Eventos")}
               </h1>
-              <p className="mt-4 text-[14px] font-bold uppercase tracking-[2px] md:text-[16px]">
-                {t("Conferences · Summits · Forums", "Conferências · Summits · Fóruns")}
+              <p className="mt-4 text-[16px] text-white/85 md:text-[18px]">
+                {t("Conferences, summits and forums", "Conferências, summits e fóruns")}
               </p>
             </motion.div>
           ) : (
@@ -251,7 +241,6 @@ export default function EventsMobile() {
                 className="whitespace-nowrap events-title leading-[0.98]"
                 style={{
                   color: accent,
-                  WebkitTextStroke: "0.02em currentColor",
                   fontSize: titleSize(ev!.title.length, mobile),
                 }}
               >
@@ -260,8 +249,8 @@ export default function EventsMobile() {
               <p className="mt-5 max-w-[30em] text-[17px] leading-[1.6] md:text-[20px]">
                 {ev!.text}
               </p>
-              <p className="mt-6 flex items-center gap-3 text-[13px] font-bold uppercase tracking-[2px] md:text-[16px]">
-                {ev!.place} · {ev!.date}
+              <p className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/70 px-5 py-2 text-[15px] font-medium md:text-[16px]">
+                {ev!.place}, {ev!.date}
                 <span style={{ color: accent }}>✦</span>
               </p>
             </motion.div>
@@ -274,7 +263,7 @@ export default function EventsMobile() {
         {intro && (
           <motion.p
             key="bubble"
-            className="absolute bottom-8 left-6 right-6 z-10 max-w-[390px] md:right-auto rounded-[44px] rounded-bl-none bg-[#262626] px-7 py-6 text-[16px] italic leading-[1.5] text-white md:bottom-[7vh] md:left-[6.25vw]"
+            className="absolute bottom-8 left-6 right-6 z-10 max-w-[390px] md:right-auto rounded-[44px] rounded-bl-none border border-white/15 bg-black/55 px-7 py-6 text-[16px] leading-[1.5] text-white md:bottom-[7vh] md:left-[6.25vw]"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0, transition: { delay: 0.8, duration: 0.7 } }}
             exit={{ opacity: 0, y: 20, transition: { duration: 0.3 } }}

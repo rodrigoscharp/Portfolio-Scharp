@@ -4,161 +4,225 @@
 /* Shown only while the layout's inline script marks the intro pending, so the
    cover is there from the first paint and never flashes for return visits. */
 .cover {
+  --dark: #000;
+  --unlit: #16161c;
+  --torch: #a99dff;
+  --torch-edge: #35279c;
+  --on-a: #8b7dff;
+  --on-b: #4b32ff;
+  --well-a: #6a58ff;
+  --well-b: #3a23e0;
+  --second: #c3bbff;
   display: none;
   position: fixed;
   inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: var(--dark);
+}
+
+/* The links page keeps its own orange. */
+.warm {
+  --dark: #09090d;
+  --torch: #ffb48a;
+  --torch-edge: #8f3a14;
+  --on-a: #ff9a5c;
+  --on-b: #ff5a1f;
+  --well-a: #ff6f36;
+  --well-b: #d8400d;
+  --second: #ffd9c2;
 }
 
 :global(html.intro-pending) .cover,
 :global(html.intro-gate) .cover {
-  display: flex;
+  display: block;
 }
 
-.rim {
-  z-index: 79;
-  background: #ff7a3a;
-  pointer-events: none;
-}
-
-.dark {
-  z-index: 80;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: #0e0e13;
-  color: #e9e4d8;
-}
-
-.grid {
-  position: absolute;
-  inset: 0;
-  opacity: 0.08;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.6) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: center;
-}
-
-.stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(200px, 32vmin, 320px);
-  height: clamp(200px, 32vmin, 320px);
-}
-
-.ring svg {
+.light {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);
 }
 
-.display {
-  margin: 0;
-  font-family: var(--font-archivo), sans-serif;
-  font-weight: 900;
-  font-stretch: 125%;
-  font-variation-settings: "wdth" 125;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-
-.zero {
-  font-size: clamp(4.4rem, 12vmin, 8rem);
-  color: #ff7a3a;
-}
-
-.name {
-  margin-top: 28px;
-  font-size: clamp(1.6rem, 3.6vw, 2.8rem);
-  color: #e9e4d8;
-}
-
-.gate {
+.room {
   position: relative;
   display: flex;
+  height: 100%;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
+  gap: clamp(34px, 6vh, 64px);
 }
 
-.gate .zero {
-  opacity: 0.9;
+/* Same type and proportions as the hero's name, so one can land on the other. */
+.name {
+  font-family: var(--font-archivo), sans-serif;
+  font-size: min(12.6vw, 10.6rem);
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.045em;
+  line-height: 0.86;
 }
 
-.enter {
-  margin-top: 18px;
-  padding: 14px 34px;
-  border: 1px solid #ff7a3a;
-  border-radius: 999px;
-  background: #ff7a3a;
-  color: #0e0e13;
-  font-family: var(--font-space-mono), ui-monospace, monospace;
-  font-size: 14px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 0 0 0 rgba(255, 122, 58, 0.5);
-  animation: pulse 2s ease-out infinite;
+.line {
+  --mx: 24%;
+  --my: 50%;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: transparent;
+  background: radial-gradient(circle 2.1em at var(--mx) var(--my), var(--torch), var(--torch-edge) 42%, var(--unlit) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: color 0.7s ease 0.12s;
 }
 
-.enter:focus-visible,
-.mute:focus-visible {
-  outline: 1px solid rgba(233, 228, 216, 0.5);
-  outline-offset: 5px;
-}
-
-.enter:hover {
-  transform: scale(1.05);
-}
-
-.mute {
-  border: 0;
-  background: none;
-  color: #7d7a72;
-  font-family: var(--font-space-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.mute:hover {
-  color: #e9e4d8;
-}
-
-@keyframes pulse {
-  to {
-    box-shadow: 0 0 0 18px rgba(255, 122, 58, 0);
-  }
-}
-
-.letter {
+.line > span {
   display: inline-block;
 }
 
-.cmd {
-  margin: 16px 0 0;
-  font-family: var(--font-space-mono), ui-monospace, monospace;
-  font-size: clamp(13px, 1.2vw, 16px);
-  color: #b7b2a8;
+.lit .line {
+  color: #f5f5f7;
 }
 
-.prompt {
-  color: #7d7a72;
+.lit .second {
+  color: var(--second);
 }
 
-.flag {
-  color: #ff7a3a;
+.toggle {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 0.74em;
+  margin: 0 0.04em;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  translate: 0 -0.045em;
+  background: linear-gradient(180deg, #2a2a33, #17171d);
+  box-shadow: inset 0 0.02em 0.03em rgba(255, 255, 255, 0.16);
+  transition: background 0.35s ease;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--torch);
+  outline-offset: 0.06em;
+}
+
+.well {
+  position: absolute;
+  inset: 0.06em;
+  border-radius: 999px;
+  background: #0c0c10;
+  box-shadow: inset 0 0.05em 0.09em rgba(0, 0, 0, 0.7);
+  transition: background 0.35s ease;
+}
+
+.knob {
+  position: absolute;
+  left: 0.1em;
+  top: 0.09em;
+  width: 0.56em;
+  height: 0.56em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #f1f1f1 55%, #d7d7d7 100%);
+  box-shadow: 0 0.05em 0.09em rgba(0, 0, 0, 0.5);
+  transition: transform 0.42s cubic-bezier(0.34, 1.5, 0.5, 1);
+}
+
+.toggle:hover .knob {
+  transform: translateX(0.08em);
+}
+
+.lit .toggle {
+  animation: none;
+  background: linear-gradient(180deg, var(--on-a), var(--on-b));
+}
+
+.lit .well {
+  background: linear-gradient(90deg, var(--well-a), var(--well-b));
+}
+
+.lit .toggle .knob {
+  transform: translateX(0.86em);
+}
+
+.photo {
+  position: relative;
+  display: inline-block;
+  width: 0.4em;
+  height: 0.74em;
+  margin: 0 0.05em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: url("/images/rodrigo-cartoon.jpg") center / cover;
+  filter: brightness(0.16);
+  transition: filter 0.7s ease 0.12s;
+}
+
+.lit .photo {
+  filter: none;
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transition: opacity 0.25s ease;
+}
+
+.lit .hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.enter,
+.mute {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.enter {
+  color: #f5f5f7;
+  font-size: clamp(18px, 1.6vw, 24px);
+  letter-spacing: -0.01em;
+}
+
+.mute {
+  color: #bdbdca;
+  font-size: 14px;
+}
+
+.mute:hover {
+  color: #f5f5f7;
+}
+
+.mute:focus-visible {
+  outline: 2px solid var(--torch);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0.02em 0.03em rgba(255, 255, 255, 0.16),
+      0 0 0.1em 0 color-mix(in srgb, var(--on-b) 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 0.02em 0.03em rgba(255, 255, 255, 0.16),
+      0 0 0.55em 0.06em color-mix(in srgb, var(--on-b) 85%, transparent);
+  }
 }

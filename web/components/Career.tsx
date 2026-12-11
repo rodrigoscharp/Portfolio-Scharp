@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Reveal from "@/components/Reveal";
+import Title from "@/components/Title";
 import { CAREER } from "@/lib/data";
 import { CAREER_PT } from "@/lib/career.pt";
 import { useL, useLang } from "@/lib/i18n";
@@ -22,7 +23,7 @@ function NowSticker({ still }: { still: boolean }) {
       transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
       style={{ rotate: 8 }}
     >
-      <span className="flex items-center gap-1.5 rounded-xl border-2 border-bg bg-accent py-1 pl-2.5 pr-3 font-serif text-[19px] italic leading-none text-white shadow-[0_6px_14px_-6px_rgba(253,96,26,0.9)]">
+      <span className="flex items-center gap-1.5 rounded-xl border-2 border-bg bg-accent py-1 pl-2.5 pr-3 font-serif text-[19px] italic leading-none text-white shadow-[0_6px_14px_-6px_rgba(75,50,255,0.9)]">
         <span className="relative grid size-2 place-items-center">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-white" />
           <span className="relative size-2 rounded-full bg-white" />
@@ -149,22 +150,15 @@ export default function Career() {
   const edge = `${50 / steps.length}%`;
 
   return (
-    <section className="mx-auto max-w-[1080px] px-5 pb-20 md:px-8 md:pb-28">
+    <section className="mx-auto max-w-[1434px] px-[clamp(12px,1.5vw,22px)] pt-24 md:pt-36">
       <Reveal>
-        <div className="mb-8 flex items-end justify-between gap-4 md:mb-12">
-          <h2 className="font-display text-[clamp(2.4rem,5vw,4rem)] font-extrabold leading-none tracking-[-0.05em]">
-            {t("Career", "Carreira")}
-          </h2>
-          <span className="pb-1 text-[10px] font-light uppercase tracking-[0.9px] text-ink-soft">
-            {t("2023 - Now", "2023 - Atual")}
-          </span>
-        </div>
+        <Title>{t("Career", "Carreira")}</Title>
       </Reveal>
 
       <Reveal>
         <div
           ref={track}
-          className="-mx-5 overflow-x-auto px-5 [mask-image:linear-gradient(90deg,transparent,#000_20px,#000_calc(100%-20px),transparent)] [scrollbar-width:none] md:[mask-image:none] md:mx-0 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-[clamp(12px,1.5vw,22px)] overflow-x-auto px-[clamp(12px,1.5vw,22px)] [mask-image:linear-gradient(90deg,transparent,#000_20px,#000_calc(100%-20px),transparent)] [scrollbar-width:none] md:[mask-image:none] md:mx-0 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
         >
           <div
             role="tablist"

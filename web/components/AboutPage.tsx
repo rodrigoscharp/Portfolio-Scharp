@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import Workspaces from "@/components/Workspaces";
+import Title from "@/components/Title";
 import { SITE } from "@/lib/data";
 import { EDUCATION, JOBS } from "@/lib/resume";
 import { EDUCATION_PT, JOBS_PT } from "@/lib/resume.pt";
@@ -35,12 +36,12 @@ export default function AboutPage() {
         <Reveal delay={0.1}>
           {pt ? (
             <>
-              <h1 className="text-[clamp(2rem,4.2vw,3.6rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
+              <Title as="h1" size="sm">
                 {/* Longer than the English lines: each one wraps on its own, balanced. */}
                 <span className="block text-balance">Engenheiro de Software,</span>
                 <span className="block text-balance">Founder &amp; CTO,</span>
                 <span className="block text-balance">Tech Lead no setor público</span>
-              </h1>
+              </Title>
               <p className="mt-8 max-w-[52ch] text-[15px] font-light leading-relaxed">
                 Sou o Rodrigo, engenheiro de software Java de Ubatuba, São Paulo,
                 com <b className="font-semibold">mais de 4 anos</b> projetando e
@@ -60,13 +61,13 @@ export default function AboutPage() {
             </>
           ) : (
             <>
-              <h1 className="text-[clamp(2rem,4.2vw,3.6rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
+              <Title as="h1" size="sm">
                 Software Engineer,
                 <br />
                 Founder &amp; CTO,
                 <br />
                 Public-tech Tech Lead
-              </h1>
+              </Title>
               <p className="mt-8 max-w-[52ch] text-[15px] font-light leading-relaxed">
                 I&apos;m Rodrigo, a Java software engineer from Ubatuba, São Paulo,
                 Brazil, with <b className="font-semibold">4+ years</b> designing and

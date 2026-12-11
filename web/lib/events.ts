@@ -6,13 +6,15 @@ export type EventSlide = {
   text: string;
   image: string;
   focus: string;
-  bg: string;
   accent: string;
   ink: string;
 };
 
+/* Every event wears the site's colours. */
+export const LOOK = { accent: "#c3bbff", ink: "#f5f5f7" };
+
 /* order = newest first, as on the previous site */
-export const EVENTS: EventSlide[] = [
+const LIST: Omit<EventSlide, keyof typeof LOOK>[] = [
   {
     slug: "aws-summit",
     title: "AWS Summit",
@@ -21,9 +23,6 @@ export const EVENTS: EventSlide[] = [
     text: "AWS Summit São Paulo: cloud, AI and the Brazilian developer community.",
     image: "/images/events/aws-summit-sp-2026.jpg",
     focus: "50% 50%",
-    bg: "#232f3e",
-    accent: "#ff9900",
-    ink: "#ffffff",
   },
   {
     slug: "codecon",
@@ -33,9 +32,6 @@ export const EVENTS: EventSlide[] = [
     text: "CODECON Summit '26: connecting with Brazil's developer community.",
     image: "/images/events/codecon-summit-curitiba-2026.jpg",
     focus: "50% 62%",
-    bg: "#46647f",
-    accent: "#d5dedd",
-    ink: "#ffffff",
   },
   {
     slug: "web-summit",
@@ -45,9 +41,6 @@ export const EVENTS: EventSlide[] = [
     text: "Web Summit Rio: attended at GitHub's invitation, representing MUNO as Founder.",
     image: "/images/events/web-summit-rio-2026.jpg",
     focus: "50% 55%",
-    bg: "#f5f6fb",
-    accent: "#f0344f",
-    ink: "#0d0d0d",
   },
   {
     slug: "geopixel",
@@ -57,9 +50,6 @@ export const EVENTS: EventSlide[] = [
     text: "EU GEOPIXEL: debating georeferencing success cases in Brazilian cities.",
     image: "/images/events/geopixel-sjc-2026.jpg",
     focus: "50% 62%",
-    bg: "#c8365a",
-    accent: "#d6d6d6",
-    ink: "#ffffff",
   },
   {
     slug: "tdc-summit",
@@ -69,9 +59,6 @@ export const EVENTS: EventSlide[] = [
     text: "As Director of Technology and Innovation of Ubatuba.",
     image: "/images/events/tdc-summit-sp-2026.jpg",
     focus: "50% 58%",
-    bg: "#00596a",
-    accent: "#c8b083",
-    ink: "#ffffff",
   },
   {
     slug: "forum",
@@ -81,9 +68,6 @@ export const EVENTS: EventSlide[] = [
     text: "Fórum de Cidades Digitais e Inteligentes: invited as Ubatuba's Director of Technology to the smart-cities forum.",
     image: "/images/events/forum-cidades-inteligentes-2026.jpg",
     focus: "50% 55%",
-    bg: "#1b2f38",
-    accent: "#b98f66",
-    ink: "#ffffff",
   },
   {
     slug: "smart-cities",
@@ -93,9 +77,6 @@ export const EVENTS: EventSlide[] = [
     text: "As C-Level Director of Technology, alongside Ubatuba's Secretary of Technology.",
     image: "/images/events/smart-cities-curitiba-2026.jpg",
     focus: "50% 45%",
-    bg: "#3a5a40",
-    accent: "#dad7cd",
-    ink: "#ffffff",
   },
   {
     slug: "microsoft",
@@ -105,9 +86,6 @@ export const EVENTS: EventSlide[] = [
     text: "AI debate: a debate on Artificial Intelligence at Microsoft's office.",
     image: "/images/events/microsoft-debate-ia-2026.jpg",
     focus: "50% 58%",
-    bg: "#2b2d42",
-    accent: "#e9c46a",
-    ink: "#ffffff",
   },
   {
     slug: "feira",
@@ -117,9 +95,6 @@ export const EVENTS: EventSlide[] = [
     text: "Feira do Empreendedor: attended at SEBRAE's invitation.",
     image: "/images/events/feira-empreendedor-2025.jpg",
     focus: "50% 40%",
-    bg: "#f2e9dc",
-    accent: "#1d3557",
-    ink: "#1d1d1d",
   },
   {
     slug: "tdc-sp",
@@ -129,11 +104,10 @@ export const EVENTS: EventSlide[] = [
     text: "TDC São Paulo, The Developer's Conference: representing Prescon Assessoria as Junior Java Developer.",
     image: "/images/events/tdc-sp-2025.jpg",
     focus: "50% 55%",
-    bg: "#5e3b57",
-    accent: "#f3c98b",
-    ink: "#ffffff",
   },
 ];
+
+export const EVENTS: EventSlide[] = LIST.map((e) => ({ ...e, ...LOOK }));
 
 export const TEASERS = [
   "Do Litoral Norte pro Brasil inteiro, um palco de cada vez.",

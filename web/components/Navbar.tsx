@@ -53,7 +53,7 @@ export default function Navbar() {
           {SITE.name}
         </Link>
 
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 gap-10 md:flex">
+        <nav className="absolute left-1/2 hidden -translate-x-1/2 gap-6 lg:flex xl:gap-8">
           {links.map((n) => (
             <Link
               key={n.href}
@@ -65,14 +65,14 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-4 lg:flex xl:gap-6">
           <SoundToggle />
           <LangSwitch className="font-normal" />
           {resume ? (
             <a
               href={CV_PDF}
               download
-              className="rounded-full bg-ink px-6 py-3 text-[12px] font-normal normal-case text-paper transition-transform hover:scale-[1.03]"
+              className="rounded-full bg-ink px-4 py-3 text-[12px] xl:px-6 font-normal normal-case text-paper transition-transform hover:scale-[1.03]"
             >
               {t("Download Resume", "Baixar currículo")}
             </a>
@@ -88,14 +88,14 @@ export default function Navbar() {
           aria-expanded={open}
           aria-label={t("Toggle menu", "Abrir menu")}
           onClick={() => setOpen((o) => !o)}
-          className="font-normal md:hidden"
+          className="font-normal lg:hidden"
         >
           {open ? t("Close", "Fechar") : "Menu"}
         </button>
       </div>
 
       {open && (
-        <nav className="flex flex-col gap-4 px-5 pb-6 text-[15px] uppercase md:hidden">
+        <nav className="flex flex-col gap-4 px-5 pb-6 text-[15px] uppercase lg:hidden">
           {links.map((n) => (
             <Link key={n.href} href={n.href} onClick={() => setOpen(false)}>
               {n.label}

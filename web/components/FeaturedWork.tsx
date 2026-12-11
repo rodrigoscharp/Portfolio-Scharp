@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, ViewTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   motion,
   useInView,
@@ -13,6 +14,9 @@ import {
 } from "framer-motion";
 import Reveal from "@/components/Reveal";
 import { ArrowUpRight } from "@/components/Icons";
+import Silk from "@/components/Silk";
+import Title from "@/components/Title";
+import { morphName, setOrigin, useOrigin } from "@/lib/morph";
 import { CASES, type Case, type Slide } from "@/lib/data";
 import { CASES_PT } from "@/lib/data.pt";
 import { useL, useLang } from "@/lib/i18n";
@@ -20,57 +24,7 @@ import { useL, useLang } from "@/lib/i18n";
 const SLIDE_MS = 4200;
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const GRAIN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
-
 type Pointer = { x: MotionValue<number>; y: MotionValue<number> };
-
-/* Glows are radial gradients, not blur filters: a moving blur is re-rendered by
-   the GPU on every frame, a gradient is not. */
-/* Solid brand color with two glows drifting slowly, a dot grid, film grain
-   and a soft light that follows the pointer. */
-function Backdrop({ glow, pointer, play }: { glow: [string, string]; pointer: Pointer; play: boolean }) {
-  const reduce = useReducedMotion();
-  const loop = play && !reduce;
-  // A pre-painted soft blob moved with transforms: moving it costs no repaint.
-  // The blob is twice the card's size and centred on its top-left corner, so a
-  // translate of v/2 % of itself moves its centre to v % of the card.
-  const lightX = useTransform(pointer.x, (v) => `${v / 2}%`);
-  const lightY = useTransform(pointer.y, (v) => `${v / 2}%`);
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <motion.div
-        className="absolute -left-[30%] -top-[50%] aspect-square w-[86%] opacity-70 will-change-transform"
-        style={{ background: `radial-gradient(closest-side, ${glow[0]}, transparent)` }}
-        animate={loop ? { x: ["0%", "28%", "8%", "0%"], y: ["0%", "18%", "34%", "0%"], scale: [1, 1.18, 0.94, 1] } : undefined}
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute -bottom-[55%] -right-[24%] aspect-square w-[82%] opacity-60 will-change-transform"
-        style={{ background: `radial-gradient(closest-side, ${glow[1]}, transparent)` }}
-        animate={loop ? { x: ["0%", "-24%", "-6%", "0%"], y: ["0%", "-20%", "-8%", "0%"], scale: [1, 0.9, 1.15, 1] } : undefined}
-        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <div
-        className="absolute inset-0 opacity-[0.22]"
-        style={{
-          backgroundImage: "radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1.3px)",
-          backgroundSize: "clamp(12px,1.6vw,22px) clamp(12px,1.6vw,22px)",
-          maskImage: "radial-gradient(65% 75% at 60% 45%, #000 15%, transparent 75%)",
-        }}
-      />
-      <motion.div
-        className="absolute -left-full -top-full h-[200%] w-[200%] will-change-transform"
-        style={{
-          x: lightX,
-          y: lightY,
-          background: "radial-gradient(21% 30% at 50% 50%, rgba(255,255,255,0.14), transparent 70%)",
-        }}
-      />
-      <div className="absolute inset-0 opacity-[0.1] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
-    </div>
-  );
-}
 
 function ReadMarquee({ text }: { text: string }) {
   const items = Array.from({ length: 16 }, (_, i) => (
@@ -215,7 +169,7 @@ function DevicesView({ slide, full, pointer, seen }: { slide: Slide; full: boole
   );
 }
 
-function SlideView({ slide, full, seen, play }: { slide: Slide; full: boolean; seen: boolean; play: boolean }) {
+function SlideView({ slide, slug, full, seen }: { slide: Slide; slug: string; full: boolean; seen: boolean }) {
   const reduce = useReducedMotion();
   const pointer = { x: useMotionValue(50), y: useMotionValue(50) };
   const hidden = !seen && !reduce;
@@ -234,7 +188,7 @@ function SlideView({ slide, full, seen, play }: { slide: Slide; full: boolean; s
         pointer.y.set(50);
       }}
     >
-      {slide.glow && <Backdrop glow={slide.glow} pointer={pointer} play={play} />}
+      {slide.glow && <Silk slug={slug} />}
       {slide.mark && <BrandMark slide={slide} full={full} pointer={pointer} seen={seen} />}
 
       {slide.kind === "devices" && <DevicesView slide={slide} full={full} pointer={pointer} seen={seen} />}
@@ -294,7 +248,7 @@ function SlideView({ slide, full, seen, play }: { slide: Slide; full: boolean; s
               {slide.chips.map((chip, k) => (
                 <motion.span
                   key={chip}
-                  className="rounded-full border border-white/25 bg-white/5 px-[0.9em] py-[0.3em] font-mono text-white/90 backdrop-blur"
+                  className="rounded-full border border-white/25 bg-black/45 px-[0.9em] py-[0.3em] font-mono text-white/90"
                   style={{ fontSize: full ? "clamp(8px,1.1vw,15px)" : "clamp(7px,1vw,13px)" }}
                   initial={false}
                   animate={hidden ? { opacity: 0, y: 14 } : { opacity: 1, y: 0 }}
@@ -350,11 +304,12 @@ function SlideView({ slide, full, seen, play }: { slide: Slide; full: boolean; s
   );
 }
 
-function Slideshow({ c, full }: { c: Case; full: boolean }) {
+function Slideshow({ c, full, settled }: { c: Case; full: boolean; settled: boolean }) {
   const { t, lang } = useLang();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
-  const seen = useInView(ref, { amount: 0.35, once: true });
+  // settled: back from the case study, so the devices are already in place.
+  const seen = useInView(ref, { amount: 0.35, once: true }) || settled;
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -383,7 +338,7 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
       >
         {c.slides.map((s, k) => (
           <div key={k} className="relative h-full w-full shrink-0">
-            <SlideView slide={s} full={full} seen={seen} play={inView} />
+            <SlideView slide={s} slug={c.slug} full={full} seen={seen} />
           </div>
         ))}
       </motion.div>
@@ -395,7 +350,7 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
           className={`absolute left-[clamp(8px,1.4vw,20px)] top-[calc(clamp(9px,1.25vw,18px)+clamp(6px,1vw,16px))] z-10 flex items-center rounded-full text-[clamp(9px,1.3vw,19px)] font-semibold ${
             c.logoWide
               ? "bg-[#f4ebe0] px-[0.9em] py-[0.55em] shadow-[0_6px_20px_-8px_rgba(0,0,0,.45)]"
-              : "gap-[0.55em] bg-black/25 py-[0.3em] pl-[0.3em] pr-[0.95em] text-white ring-1 ring-white/15 backdrop-blur-md"
+              : "gap-[0.55em] bg-black/55 py-[0.3em] pl-[0.3em] pr-[0.95em] text-white ring-1 ring-white/15"
           }`}
           initial={false}
           animate={!seen && !reduce ? { opacity: 0, y: -10 } : { opacity: 1, y: 0 }}
@@ -413,7 +368,7 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
       )}
 
       <div
-        className={`absolute bottom-0 left-0 z-10 rounded-tr-[clamp(6px,0.85vw,12px)] bg-black/30 text-white ${
+        className={`absolute bottom-0 left-0 z-10 rounded-tr-[clamp(6px,0.85vw,12px)] bg-black/60 text-white ${
           full
             ? "w-[clamp(96px,16vw,230px)] px-[clamp(8px,1.4vw,20px)] py-[clamp(8px,1.4vw,20px)]"
             : "w-[clamp(84px,32%,208px)] px-[clamp(7px,1.4vw,20px)] py-[clamp(7px,1.4vw,20px)]"
@@ -451,7 +406,7 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
             href={c.live}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full border border-white/25 bg-[#3a3a40]/55 px-[clamp(6px,1.05vw,15px)] py-[clamp(3px,0.5vw,7px)] text-[clamp(6px,1.1vw,16px)] font-normal text-white backdrop-blur-md transition-colors hover:bg-white hover:text-ink"
+            className="rounded-full border border-white/25 bg-[#3a3a40]/85 px-[clamp(6px,1.05vw,15px)] py-[clamp(3px,0.5vw,7px)] text-[clamp(6px,1.1vw,16px)] font-normal text-white transition-colors hover:bg-white hover:text-ink"
           >
             {t("Live Website", "Ver site")}
           </a>
@@ -461,7 +416,7 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
             href={c.repo}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-[0.4em] rounded-full border border-white/25 bg-[#3a3a40]/55 px-[clamp(6px,1.05vw,15px)] py-[clamp(3px,0.5vw,7px)] text-[clamp(6px,1.1vw,16px)] font-normal text-white backdrop-blur-md transition-colors hover:bg-white hover:text-ink"
+            className="inline-flex items-center gap-[0.4em] rounded-full border border-white/25 bg-[#3a3a40]/85 px-[clamp(6px,1.05vw,15px)] py-[clamp(3px,0.5vw,7px)] text-[clamp(6px,1.1vw,16px)] font-normal text-white transition-colors hover:bg-white hover:text-ink"
           >
             <svg viewBox="0 0 16 16" aria-hidden className="h-[1em] w-[1em]" fill="currentColor">
               <path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.84 1.23.84.72 1.23 1.88.88 2.34.67.07-.52.28-.88.5-1.08-1.77-.2-3.63-.88-3.63-3.93 0-.87.31-1.58.82-2.14-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.14 0 3.06-1.86 3.73-3.64 3.93.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2Z" />
@@ -497,10 +452,23 @@ function Slideshow({ c, full }: { c: Case; full: boolean }) {
 function CaseCard({ c, i }: { c: Case; i: number }) {
   const { t } = useLang();
   const full = c.layout === "full";
+  const origin = useOrigin();
+  const mine = origin?.slug === c.slug && origin.place === "card";
+  const link = useRef<HTMLAnchorElement>(null);
+  const open = () => setOrigin({ slug: c.slug, place: "card" });
   return (
-    <Reveal delay={(i % 2) * 0.08} className={full ? "col-span-2" : ""}>
-      <article className="flex h-full flex-col overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-ink bg-bg">
-        <Slideshow c={c} full={full} />
+    <Reveal still={mine} delay={(i % 2) * 0.08} className={full ? "col-span-2" : ""}>
+      <article id={`case-${c.slug}`} className="flex scroll-mt-24 h-full flex-col overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-line bg-bg">
+        <ViewTransition name={morphName(c.slug, "card")} share="case-morph" default="none">
+          {/* A bigger target for the mouse; the link below is the real one. */}
+          <div
+            className="rounded-t-[inherit]"
+            data-cursor={c.caseHref ? "hover" : undefined}
+            onClick={(e) => !(e.target as Element).closest("a,button") && link.current?.click()}
+          >
+            <Slideshow c={c} full={full} settled={mine} />
+          </div>
+        </ViewTransition>
 
         <div className="relative flex flex-1 flex-col px-[clamp(8px,2.1vw,30px)] pb-[clamp(8px,1.6vw,22px)] pt-[clamp(7px,1.5vw,22px)]">
           <p className="text-[clamp(5px,0.83vw,12px)] font-medium uppercase tracking-[-0.05em]">
@@ -523,19 +491,23 @@ function CaseCard({ c, i }: { c: Case; i: number }) {
               ),
             )}
           </h3>
-          <ul className="mt-[0.9em] flex flex-wrap gap-x-[1.1em] text-[clamp(5px,0.83vw,12px)] font-normal uppercase">
+          <ul className={`mt-[0.9em] ${c.caseHref ? (full ? "max-md:mb-[1.2em]" : "mb-[1.2em]") : ""} flex flex-wrap gap-x-[1.1em] text-[clamp(5px,0.83vw,12px)] font-normal uppercase`}>
             {c.tags.map((t) => (
               <li key={t}>• {t}</li>
             ))}
           </ul>
 
           {c.caseHref && (
-            <a
+            <Link
+              ref={link}
+              onClick={open}
               href={c.caseHref}
-              className="mt-[1em] inline-flex items-center gap-[0.5em] self-end rounded-full bg-ink px-[clamp(8px,1.6vw,22px)] py-[clamp(4px,0.75vw,11px)] text-[clamp(6px,1.1vw,16px)] font-light text-bg transition-transform hover:scale-[1.03] md:absolute md:bottom-[clamp(8px,1.6vw,22px)] md:right-[clamp(8px,1.6vw,22px)] md:mt-0"
+              className={`mt-auto inline-flex items-center gap-[0.5em] self-end rounded-full bg-ink px-[clamp(8px,1.6vw,22px)] py-[clamp(4px,0.75vw,11px)] text-[clamp(6px,1.1vw,16px)] font-light text-bg transition-transform hover:scale-[1.03] ${
+                full ? "md:absolute md:bottom-[clamp(8px,1.6vw,22px)] md:right-[clamp(8px,1.6vw,22px)] md:mt-0" : ""
+              }`}
             >
               {t("View Case Study", "Ver estudo de caso")} <ArrowUpRight className="h-[1em] w-[1em]" />
-            </a>
+            </Link>
           )}
         </div>
       </article>
@@ -548,12 +520,7 @@ export default function FeaturedWork() {
   const cases = useL(CASES, CASES_PT);
   return (
     <section id="work" className="mx-auto max-w-[1434px] px-[clamp(12px,1.5vw,22px)] pb-24 md:pb-40">
-      <Reveal>
-        <h2 className="display mb-[clamp(10px,2vw,28px)] whitespace-nowrap text-[clamp(2.6rem,10.4vw,10.4rem)]">
-          {/* Shorter word in PT so the nowrap display title never overflows. */}
-          {t("Featured Work", "Destaques")}
-        </h2>
-      </Reveal>
+      <Title className="mb-8 md:mb-12">{t("Featured Work", "Destaques")}</Title>
       <div className="grid grid-cols-2 gap-[clamp(8px,2.6vw,38px)]">
         {cases.map((c, i) => (
           <CaseCard key={c.slug} c={c} i={i} />

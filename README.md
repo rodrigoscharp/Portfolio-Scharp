@@ -83,7 +83,7 @@ Portfolio-Scharp/
 | LinkedIn | [rodrigo-scharp](https://www.linkedin.com/in/rodrigo-scharp-8728a7277) |
 | GitHub | [@rodrigoscharp](https://github.com/rodrigoscharp) |
 | Instagram | [@rodrigoscharp](https://www.instagram.com/rodrigoscharp) |
-| Email | rodrigoscharp@gmail.com |
+| Email | contato@rodrigoscharp.com |
 
 ---
 

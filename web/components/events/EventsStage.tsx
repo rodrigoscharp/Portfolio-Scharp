@@ -46,5 +46,5 @@ export default function EventsStage() {
         <OverlayDots />
       </>
     );
-  return <div className="fixed inset-0 bg-[#0d0d0d]" />;
+  return <div className="fixed inset-0 bg-black" />;
 }

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import Reveal from "@/components/Reveal";
+import Title from "@/components/Title";
 import { useLang, useL } from "@/lib/i18n";
+import { palette, startGradient } from "@/lib/liveGradient";
 
 /* The Orbz: five AI agents Rodrigo built to run his day. The 3D stage is the
    embeddable build from the Orbz repo (public/orbz), driven by postMessage. */
@@ -24,14 +26,8 @@ const ORBZ_PT: typeof ORBZ = [
   { ...ORBZ[4], role: "Código", line: "PR revisado: dois comentários, nada bloqueando, e os testes estão verdes." },
 ];
 
-/* One soft glow per Orb color, drifting behind the stage. */
-const ORB_GLOWS = [
-  { color: "#6CCBB0", left: "-6%", top: "-30%", size: "34%", dx: "18%", dy: "12%" },
-  { color: "#A68CEB", left: "22%", top: "-45%", size: "30%", dx: "-10%", dy: "20%" },
-  { color: "#A9D35A", left: "48%", top: "-35%", size: "26%", dx: "12%", dy: "16%" },
-  { color: "#5B8FE0", left: "66%", top: "-40%", size: "30%", dx: "-14%", dy: "18%" },
-  { color: "#D97757", left: "84%", top: "-25%", size: "30%", dx: "-16%", dy: "10%" },
-];
+/* The light under each Orb, in its own colour, left to right. */
+const ORB_LIGHTS = palette(["#0fc795", "#7a45ff", "#8fd615", "#1f6dff", "#ff5a1f"]);
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -67,6 +63,17 @@ export default function OrbzTeam() {
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(false);
   const [sel, setSel] = useState(-1);
+
+  // The picked Orb's light rises. A ref, so picking doesn't restart the canvas.
+  const lights = useRef<HTMLCanvasElement>(null);
+  const picked = useRef(-1);
+  useEffect(() => {
+    picked.current = sel;
+  }, [sel]);
+  useEffect(() => {
+    if (!lights.current) return;
+    return startGradient(lights.current, { kind: "lights", colors: () => ORB_LIGHTS, picked: () => picked.current });
+  }, []);
 
   // Building the 3D stage takes a moment of main-thread work; do it while the
   // browser is idle after load instead of in the middle of the visitor's scroll.
@@ -154,15 +161,9 @@ export default function OrbzTeam() {
   return (
     <section ref={ref} id="team" className="mx-auto max-w-[1434px] px-[clamp(12px,1.5vw,22px)] pb-24 md:pb-40">
       <Reveal>
-        <div className="mb-[clamp(14px,2vw,28px)] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2
-            className={`display whitespace-nowrap ${
-              lang === "pt" ? "text-[clamp(2.2rem,8.4vw,8.6rem)]" : "text-[clamp(2.6rem,10.4vw,10.4rem)]"
-            }`}
-          >
-            {t("My AI Staff", "Meu time de IA")}
-          </h2>
-          <p className="max-w-[22em] pb-[0.4em] text-[clamp(19px,2vw,30px)] font-light leading-[1.25] tracking-[-0.01em] text-ink">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <Title>{t("My AI Staff", "Meu time de IA")}</Title>
+          <p className="max-w-[26em] text-[clamp(17px,1.45vw,21px)] leading-[1.4] tracking-[-0.01em] text-ink">
             {lang === "pt" ? (
               <>
                 Conheça os <strong className="font-bold">Orbz</strong>: um time de cinco agentes de IA{" "}
@@ -181,22 +182,14 @@ export default function OrbzTeam() {
       </Reveal>
 
       <Reveal>
-        <div className="overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-ink">
-          <div className="relative aspect-[2/1] w-full overflow-hidden bg-[#F4EEE4] sm:aspect-[2.4/1]">
+        <div className="overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-line">
+          <div className="relative aspect-[2/1] w-full overflow-hidden bg-[#0c0c0e] sm:aspect-[2.4/1]">
             <div aria-hidden className="pointer-events-none absolute inset-0">
-              {ORB_GLOWS.map((g, k) => (
-                <motion.span
-                  key={g.color}
-                  className="absolute aspect-square scale-[1.6] opacity-55 will-change-transform"
-                  style={{ background: `radial-gradient(closest-side, ${g.color}, transparent)`, left: g.left, top: g.top, width: g.size }}
-                  animate={reduce || !visible ? undefined : { x: ["0%", g.dx, "0%"], y: ["0%", g.dy, "0%"] }}
-                  transition={{ duration: 14 + k * 3, repeat: Infinity, ease: "easeInOut" }}
-                />
-              ))}
+              <canvas ref={lights} className="absolute inset-0 h-full w-full" />
               <div
                 className="absolute inset-0 opacity-[0.35]"
                 style={{
-                  backgroundImage: "radial-gradient(rgba(30,29,26,0.35) 1px, transparent 1.3px)",
+                  backgroundImage: "radial-gradient(rgba(255,255,255,0.3) 1px, transparent 1.3px)",
                   backgroundSize: "clamp(14px,1.8vw,24px) clamp(14px,1.8vw,24px)",
                   maskImage: "radial-gradient(70% 60% at 50% 40%, transparent 30%, #000 85%)",
                 }}
@@ -254,15 +247,15 @@ export default function OrbzTeam() {
 
           {/* On phones the line sits under the stage so it never covers the Orbz. */}
           {active && (
-            <p className="border-t border-ink bg-[#1E1D1A] px-4 py-3 text-[13px] leading-snug text-[#FBF9F5] sm:hidden">
+            <p className="border-t border-line bg-[#1E1D1A] px-4 py-3 text-[13px] leading-snug text-[#FBF9F5] sm:hidden">
               <span className="mr-[0.4em] font-bold">{active.name}:</span>
               <span className="font-light">&ldquo;{active.line}&rdquo;</span>
             </p>
           )}
 
-          <ul className="grid grid-cols-5 border-t border-ink bg-bg">
+          <ul className="grid grid-cols-5 border-t border-line bg-bg">
             {orbz.map((o, i) => (
-              <li key={o.name} className={i > 0 ? "border-l border-ink" : ""}>
+              <li key={o.name} className={i > 0 ? "border-l border-line" : ""}>
                 <button
                   type="button"
                   onClick={() => pick(i)}

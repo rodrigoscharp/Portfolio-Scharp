@@ -7,6 +7,7 @@ import {
   Space_Mono,
 } from "next/font/google";
 import Providers from "@/components/Providers";
+import LiveGradient from "@/components/LiveGradient";
 import Cursor from "@/components/Cursor";
 import CommandPalette from "@/components/CommandPalette";
 import SoundFX from "@/components/SoundFX";
@@ -20,6 +21,7 @@ const poppins = Poppins({
 
 const doto = Doto({
   variable: "--font-doto",
+  preload: false,
   subsets: ["latin"],
   weight: "variable",
   axes: ["ROND"],
@@ -34,6 +36,7 @@ const archivo = Archivo({
 
 const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument",
+  preload: false,
   subsets: ["latin"],
   weight: "400",
 });
@@ -81,6 +84,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // Browser auto-translate rewrites the text React animates (counters stop) and
       // breaks the display type; the site ships its own copy instead.
       translate="no"
+      // Route changes jump; smooth scrolling is only for links within a page.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${poppins.variable} ${doto.variable} ${archivo.variable} ${instrumentSerif.variable} ${spaceMono.variable}`}
     >
@@ -88,12 +93,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <meta name="google" content="notranslate" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark"}catch(e){}try{var l=localStorage.getItem("lang");if(l==="pt"||(!l&&(navigator.language||"").toLowerCase().indexOf("pt")===0)){var d=document.documentElement;d.classList.add("lang-pending");setTimeout(function(){d.classList.remove("lang-pending")},1500)}}catch(e){}try{if(location.pathname==="/"&&sessionStorage.getItem("intro-seen")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("intro-pending");r.classList.remove("lang-pending");setTimeout(function(){r.classList.remove("intro-pending")},6000)}}catch(e){}`,
+            __html: `try{if(localStorage.getItem("site-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=localStorage.getItem("lang");if(l==="pt"||(!l&&(navigator.language||"").toLowerCase().indexOf("pt")===0)){var d=document.documentElement;d.classList.add("lang-pending");setTimeout(function(){d.classList.remove("lang-pending")},1500)}}catch(e){}try{if(location.pathname==="/"&&sessionStorage.getItem("intro-seen")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("intro-pending");r.classList.remove("lang-pending");setTimeout(function(){r.classList.remove("intro-pending")},6000)}}catch(e){}`,
           }}
         />
       </head>
       <body>
         <Providers>
+          <LiveGradient />
           {children}
           <Cursor />
           <CommandPalette />

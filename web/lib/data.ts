@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Rodrigo Scharp",
-  email: "rodrigoscharp@gmail.com",
+  email: "contato@rodrigoscharp.com",
   linkedin: "https://www.linkedin.com/in/rodrigoscharp",
   github: "https://github.com/rodrigoscharp",
   startYear: "2023",
@@ -287,20 +287,3 @@ export const CAREER: CareerStep[] = [
    The section stays hidden while this list is empty. */
 export const TESTIMONIALS: { quote: string; name: string; role: string; photo?: string }[] = [];
 
-export type Row = {
-  year: string;
-  title: string;
-  cta?: "case" | "live" | "repo" | "soon";
-  href?: string;
-  image?: string;
-};
-
-export const ROWS: Row[] = [
-  { year: "2025 - Now", title: "Muno — POS & Digital Menu", cta: "case", href: "/work/muno", image: "/images/muno-desktop.jpg" },
-  { year: "2026", title: "MyHub — Productivity SaaS", cta: "case", href: "/work/myhub", image: "/images/myhub-desktop-app.jpg" },
-  { year: "2026", title: "Campo — Virtual Field Consultant for Franchises", cta: "case", href: "/work/campo", image: "/images/campo-desktop-app.jpg" },
-  { year: "2025", title: "PixLab — Pix & Boleto Reconciliation Lab", cta: "case", href: "/work/pixlab" },
-  { year: "2026", title: "PONTE — AAC App for Autistic Children", cta: "case", href: "/work/ponte" },
-  { year: "2025", title: "Athena — Order Matching Engine", cta: "case", href: "/work/athena" },
-  { year: "2025", title: "WalletCore — Digital Wallet API", cta: "case", href: "/work/walletcore" },
-];
