@@ -40,7 +40,7 @@ export default function ArchDiagram({ nodes, edges, caption }: { nodes: ArchNode
   const current = active ? byId[active] : null;
 
   return (
-    <figure className="overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-ink">
+    <figure className="overflow-hidden rounded-[clamp(10px,1.95vw,28px)] border border-line">
       <div className="grid lg:grid-cols-[1fr_minmax(260px,320px)]">
         <div className="relative overflow-x-auto bg-paper">
           <svg viewBox="0 0 1006 474" className="block min-w-[720px]" role="img" aria-label={caption}>
@@ -142,7 +142,7 @@ export default function ArchDiagram({ nodes, edges, caption }: { nodes: ArchNode
           </p>
         </div>
 
-        <div className="border-t border-ink bg-bg p-[clamp(16px,2vw,28px)] lg:border-l lg:border-t-0" aria-live="polite">
+        <div className="border-t border-line bg-bg p-[clamp(16px,2vw,28px)] lg:border-l lg:border-t-0" aria-live="polite">
           <AnimatePresence mode="wait">
             {current ? (
               <motion.div

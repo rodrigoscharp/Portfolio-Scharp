@@ -1,63 +1,38 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useMotionValue } from "framer-motion";
 import { introDone, introPending, markIntroSeen, startIntro } from "@/lib/intro";
+import { palette, startGradient } from "@/lib/liveGradient";
 import { play, setSound } from "@/lib/sound";
 import css from "./OpeningIntro.module.css";
 
-/* Opening, all centred: a big "00" glitches in (not top 1, top 00) while a ring
-   draws around it, the name types in under it, then the camera rushes into the
-   centre while a round hole opens and reveals the hero. With `gate` it first
-   waits on a "click to enter" screen: browsers block sound until a click, and
-   that click lets the opening play with its sound. */
+/* Opening: a dark room with Rodrigo's name barely visible. The "O" is a light
+   switch, and the pointer is a torch. Flipping the switch raises the site's
+   light behind the name, the name lights up, travels to its place in the hero
+   and the cover fades: the hero underneath has the same name in the same spot,
+   so there is no cut. With `gate` it waits for the visitor to flip the switch
+   (browsers block sound until a click); without it the switch flips itself. */
 
-const R = 46;
-const C = 2 * Math.PI * R;
-const HOLD = 1.9;
+const VIOLET = palette(["#000000", "#12066b", "#3a22ff", "#8b7dff", "#f1edff"]);
+const EMBER = 0.34; // the faint light on the floor while the room is dark
 
-/* A liquid hole: a closed curve around the screen centre whose radius wobbles
-   with a few travelling sine waves. Returned as an even-odd clip path that
-   keeps the full screen except the blob. */
-function liquidClip(w: number, h: number, r: number, t: number, phase = 0) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const N = 72;
-  const pts: [number, number][] = [];
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    const k =
-      1 +
-      0.1 * Math.sin(3 * a + t * 7 + phase) +
-      0.06 * Math.sin(5 * a - t * 11 + phase * 2) +
-      0.035 * Math.sin(9 * a + t * 5);
-    pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
-  }
-  // Smooth closed curve through the midpoints.
-  const mid = (p: [number, number], q: [number, number]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  let d = `M${mid(pts[N - 1], pts[0]).join(" ")}`;
-  for (let i = 0; i < N; i++) {
-    const p = pts[i];
-    const m = mid(p, pts[(i + 1) % N]);
-    d += `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
-  }
-  return `path(evenodd, "M0 0H${w}V${h}H0Z${d}Z")`;
-}
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 export default function OpeningIntro({ gate = false }: { gate?: boolean }) {
   // Rendered from the server so it covers the page before the first paint; CSS
   // only shows it when the inline script in the layout marked the intro pending.
   const [show, setShow] = useState(true);
   const [entered, setEntered] = useState(!gate);
+  const [lit, setLit] = useState(false);
   const [pt, setPt] = useState(false);
-  const ring = useMotionValue(0);
-  const dash = useTransform(ring, (v) => C * (1 - v));
-  // The zoom: content rushes toward the viewer while a round hole grows from the centre.
-  const zoom = useMotionValue(1);
-  const hole = useMotionValue(0);
-  const dark = useRef<HTMLDivElement>(null);
-  const rim = useRef<HTMLDivElement>(null);
-  const fade = useTransform(zoom, [1, 5], [1, 0]);
+  const cover = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const level = useRef(EMBER);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const opacity = useMotionValue(1);
 
   useEffect(() => {
     if (!introPending()) {
@@ -69,147 +44,148 @@ export default function OpeningIntro({ gate = false }: { gate?: boolean }) {
     root.style.overflow = "hidden";
     // Keeps the cover up past the inline script's safety timeout while waiting.
     if (gate) root.classList.add("intro-gate");
+    const stop = canvas.current
+      ? startGradient(canvas.current, { kind: "wave", colors: () => VIOLET, level: () => level.current })
+      : undefined;
+    let id = 0;
     try {
       const l = localStorage.getItem("lang");
-      const id = window.requestAnimationFrame(() =>
+      id = window.requestAnimationFrame(() =>
         setPt(l === "pt" || (!l && navigator.language.toLowerCase().startsWith("pt"))),
       );
-      return () => window.cancelAnimationFrame(id);
     } catch {}
+    return () => {
+      window.cancelAnimationFrame(id);
+      stop?.();
+    };
   }, [gate]);
+
+  // The torch: each line's text is painted with a spot of light at the pointer.
+  useEffect(() => {
+    if (lit) return;
+    const move = (e: PointerEvent) => {
+      title.current?.querySelectorAll<HTMLElement>("[data-line]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, [lit]);
 
   useEffect(() => {
     if (!entered || !introPending()) return;
-    startIntro();
-    play("intro");
-    document.documentElement.style.overflow = "hidden";
-    let done = false;
-    const draw = animate(ring, 1, { duration: 1.1, delay: 0.25, ease: [0.65, 0, 0.35, 1] });
-    const finish = () => {
-      if (done) return;
-      done = true;
-      draw.stop();
-      play("whoosh");
-      animate(zoom, 14, { duration: 0.75, ease: [0.7, 0, 0.84, 0] });
-      // Liquid opening: the dark layer's blob leads, an orange rim follows it.
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const full = Math.hypot(w, h) * 0.75;
-      const t0 = performance.now();
-      const unsub = hole.on("change", (v) => {
-        const t = (performance.now() - t0) / 1000;
-        if (dark.current) dark.current.style.clipPath = liquidClip(w, h, v * full, t);
-        if (rim.current) rim.current.style.clipPath = liquidClip(w, h, Math.max(0, v - 0.09) * full, t, 1.3);
-      });
-      animate(hole, 1, { duration: 1.05, delay: 0.1, ease: [0.55, 0, 0.3, 1] }).then(() => {
-        unsub();
-        document.documentElement.style.overflow = "";
-        document.documentElement.classList.remove("intro-pending", "intro-gate");
-        introDone();
-        setShow(false);
-      });
-    };
-    const timer = window.setTimeout(finish, HOLD * 1000);
-    const skip = () => finish();
+    const root = document.documentElement;
+    let off = false;
+    let skip = () => {};
+    const skipped = new Promise<void>((r) => (skip = r));
     window.addEventListener("pointerdown", skip, { once: true });
+
+    (async () => {
+      if (!gate) await wait(500);
+      if (off) return;
+      root.style.overflow = "hidden";
+      if (gate) window.scrollTo({ top: 0, behavior: "instant" });
+      startIntro();
+      setLit(true);
+      play("on");
+      play("intro");
+      level.current = 1.9;
+      await Promise.race([wait(1150), skipped]);
+      if (off) return;
+
+      // To the hero: the name moves onto the hero's own, the light settles to the page's.
+      play("whoosh");
+      level.current = 1;
+      const from = title.current?.getBoundingClientRect();
+      const to = document.querySelector("#top h1")?.getBoundingClientRect();
+      const ease = [0.7, 0, 0.15, 1] as const;
+      if (from && to) {
+        animate(x, to.left - from.left, { duration: 0.8, ease });
+        animate(y, to.top - from.top, { duration: 0.8, ease });
+      }
+      await wait(to ? 820 : 350);
+      if (off) return;
+      if (cover.current) cover.current.style.pointerEvents = "none";
+      await animate(opacity, 0, { duration: 0.45, ease: "easeOut" });
+      if (off) return;
+      root.style.overflow = "";
+      root.classList.remove("intro-pending", "intro-gate");
+      introDone();
+      setShow(false);
+    })();
+
     return () => {
-      draw.stop();
-      window.clearTimeout(timer);
+      off = true;
       window.removeEventListener("pointerdown", skip);
-      document.documentElement.style.overflow = "";
+      root.style.overflow = "";
     };
-  }, [entered, ring, zoom, hole]);
+  }, [entered, gate, x, y, opacity]);
 
   const enter = (sound: boolean) => {
+    if (entered) return;
     setSound(sound);
     setEntered(true);
   };
 
+  // The cover sits last in the document: bring the first Tab to its switch
+  // instead of to the page hidden behind.
+  useEffect(() => {
+    if (entered) return;
+    const tab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !introPending() || cover.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      cover.current?.querySelector("button")?.focus();
+    };
+    window.addEventListener("keydown", tab);
+    return () => window.removeEventListener("keydown", tab);
+  }, [entered]);
+
   if (!show) return null;
 
   return (
-    <>
-      {/* orange liquid rim, just behind the dark layer's edge */}
-      <div ref={rim} aria-hidden className={`${css.cover} ${css.rim}`} />
-      <motion.div
-        ref={dark}
-        aria-hidden
-        className={`${css.cover} ${css.dark}`}
-      >
-        {/* faint grid, zooming with everything else */}
-        <motion.div
-          className={css.grid}
-          style={{ scale: zoom }}
-        />
+    <motion.div ref={cover} className={`${css.cover} ${lit ? css.lit : ""}`} style={{ opacity }}>
+      <canvas ref={canvas} aria-hidden className={css.light} />
 
-        {!entered ? (
-          <motion.div
-            className={css.gate}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.2, 0.9, 0.3, 1] }}
-          >
-            <p className={`${css.display} ${css.zero}`}>00</p>
+      <div className={css.room}>
+        <motion.div ref={title} className={css.name} style={{ x, y }}>
+          <span className={css.line} data-line>
+            <span aria-hidden>R</span>
             {/* data-sound-toggle: the page-wide sound unlock leaves these clicks to us */}
-            <button type="button" data-sound-toggle autoFocus className={css.enter} onClick={() => enter(true)}>
-              {pt ? "Entrar ♪" : "Enter ♪"}
+            <button
+              type="button"
+              data-sound-toggle
+              tabIndex={gate ? 0 : -1}
+              aria-label={pt ? "Acender a luz e entrar com som" : "Turn on the light and enter with sound"}
+              className={css.toggle}
+              onClick={() => enter(true)}
+            >
+              <span className={css.well} />
+              <span className={css.knob} />
+            </button>
+            <span aria-hidden>DR</span>
+            <span aria-hidden className={css.box}>
+              <span className={css.photo} />
+            </span>
+            <span aria-hidden>GO</span>
+          </span>
+          <span aria-hidden className={`${css.line} ${css.second}`} data-line>
+            <span>SCHARP</span>
+          </span>
+        </motion.div>
+
+        {gate && (
+          <div className={css.hint}>
+            <button type="button" data-sound-toggle tabIndex={-1} className={css.enter} onClick={() => enter(true)}>
+              {pt ? "Acenda a luz" : "Turn on the light"}
             </button>
             <button type="button" data-sound-toggle className={css.mute} onClick={() => enter(false)}>
-              {pt ? "entrar sem som" : "enter without sound"}
+              {pt ? "ou entre sem som" : "or enter without sound"}
             </button>
-          </motion.div>
-        ) : (
-          <motion.div className={css.stack} style={{ scale: zoom, opacity: fade }}>
-            <div className={css.ring}>
-              <svg viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="1.2" />
-                <motion.circle
-                  cx="50"
-                  cy="50"
-                  r={R}
-                  fill="none"
-                  stroke="#ff7a3a"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeDasharray={C}
-                  style={{ strokeDashoffset: dash }}
-                />
-              </svg>
-              <motion.p
-                className={`${css.display} ${css.zero}`}
-                initial={{ opacity: 0, scale: 2.2, filter: "blur(10px)" }}
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)", x: [0, -6, 5, -3, 0] }}
-                transition={{ duration: 0.55, ease: [0.2, 0.9, 0.3, 1] }}
-              >
-                00
-              </motion.p>
-            </div>
-
-            {/* the name and the title, letter by letter */}
-            <p className={`${css.display} ${css.name}`}>
-              {"RODRIGO SCHARP".split("").map((ch, k) => (
-                <motion.span
-                  key={k}
-                  className={css.letter}
-                  initial={{ opacity: 0, y: 18, rotateX: 90 }}
-                  animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                  transition={{ duration: 0.35, delay: 0.45 + k * 0.03, ease: [0.2, 0.9, 0.3, 1] }}
-                >
-                  {ch === " " ? " " : ch}
-                </motion.span>
-              ))}
-            </p>
-            <motion.p
-              className={css.cmd}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.9 }}
-            >
-              <span className={css.prompt}>$ </span>rodrigoscharp <span className={css.flag}>--top 00</span>
-            </motion.p>
-          </motion.div>
+          </div>
         )}
-      </motion.div>
-    </>
+      </div>
+    </motion.div>
   );
 }

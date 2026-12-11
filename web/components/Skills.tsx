@@ -10,16 +10,16 @@ const size = "text-[clamp(1.05rem,2.5vw,2.35rem)]";
 
 const styles: Record<Skill["style"], string> = {
   filled: `${size} bg-ink px-[0.8em] py-[0.42em] font-semibold text-paper`,
-  outline: `${size} border-[1.5px] border-ink px-[0.8em] py-[0.42em] font-medium`,
-  serif: `${size} border-[1.5px] border-ink px-[0.9em] py-[0.42em] font-serif text-[1.12em] leading-none tracking-tight`,
-  dot: `${size} border-[1.5px] border-ink px-[0.8em] py-[0.5em] dotmatrix text-[0.95em] font-black leading-none`,
-  bold: `${size} border-[1.5px] border-ink px-[0.8em] py-[0.42em] font-bold`,
-  "rot-left": `${size} -rotate-[28deg] border-[1.5px] border-ink px-[0.8em] py-[0.42em] font-medium`,
-  "rot-right": `${size} rotate-[22deg] border-[1.5px] border-ink px-[0.8em] py-[0.42em] font-medium`,
+  outline: `${size} border-[1.5px] border-line px-[0.8em] py-[0.42em] font-medium`,
+  serif: `${size} border-[1.5px] border-line px-[0.9em] py-[0.42em] font-serif text-[1.12em] leading-none tracking-tight`,
+  dot: `${size} border-[1.5px] border-line px-[0.8em] py-[0.5em] dotmatrix text-[0.95em] font-black leading-none`,
+  bold: `${size} border-[1.5px] border-line px-[0.8em] py-[0.42em] font-bold`,
+  "rot-left": `${size} -rotate-[28deg] border-[1.5px] border-line px-[0.8em] py-[0.42em] font-medium`,
+  "rot-right": `${size} rotate-[22deg] border-[1.5px] border-line px-[0.8em] py-[0.42em] font-medium`,
   "circle-sm":
-    "grid aspect-square w-[clamp(62px,6.4vw,88px)] place-items-center border-[1.5px] border-ink text-center text-[clamp(9px,.9vw,12px)] font-bold leading-tight",
+    "grid aspect-square w-[clamp(62px,6.4vw,88px)] place-items-center border-[1.5px] border-line text-center text-[clamp(9px,.9vw,12px)] font-bold leading-tight",
   "circle-lg":
-    "grid aspect-square w-[clamp(84px,9.4vw,132px)] place-items-center border-[1.5px] border-ink font-serif text-[clamp(3.4rem,7.4vw,6.2rem)] font-bold leading-none",
+    "grid aspect-square w-[clamp(84px,9.4vw,132px)] place-items-center border-[1.5px] border-line font-serif text-[clamp(3.4rem,7.4vw,6.2rem)] font-bold leading-none",
 };
 
 export default function Skills() {

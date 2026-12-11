@@ -21,15 +21,12 @@ export default async function OG() {
           height: "100%",
           padding: "72px 88px",
           background:
-            "radial-gradient(70% 90% at 0% 0%, rgba(253,96,26,0.45) 0%, rgba(9,9,13,0) 60%), radial-gradient(60% 80% at 100% 100%, rgba(123,47,242,0.4) 0%, rgba(9,9,13,0) 60%), #09090d",
-          color: "#f6f3ea",
+            "radial-gradient(90% 90% at 90% 0%, #2a1dff 0%, #0b0838 45%, #000000 100%)",
+          color: "#f5f5f7",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 640 }}>
-          <div style={{ display: "flex", fontSize: 56, fontWeight: 900, letterSpacing: -2 }}>
-            S<span style={{ color: "#fd601a" }}>.</span>
-          </div>
           <div
             style={{
               display: "flex",
@@ -42,7 +39,7 @@ export default async function OG() {
           >
             Rodrigo Scharp
           </div>
-          <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "rgba(246,243,234,0.7)" }}>
+          <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#b9b9c4" }}>
             Portfólio · Muno · MyHub
           </div>
           <div
@@ -52,7 +49,8 @@ export default async function OG() {
               marginTop: 40,
               padding: "12px 26px",
               borderRadius: 999,
-              background: "#fd601a",
+              background: "#f5f5f7",
+              color: "#000000",
               fontSize: 26,
               fontWeight: 700,
             }}
@@ -66,7 +64,7 @@ export default async function OG() {
             display: "flex",
             padding: 10,
             borderRadius: 999,
-            background: "linear-gradient(135deg, #ffa257, #fd601a 45%, #7b2ff2)",
+            background: "linear-gradient(135deg, #c3bbff, #4b32ff)",
           }}
         >
           <img
@@ -74,7 +72,7 @@ export default async function OG() {
             alt=""
             width={340}
             height={340}
-            style={{ borderRadius: 999, border: "8px solid #09090d" }}
+            style={{ borderRadius: 999, border: "8px solid #000000" }}
           />
         </div>
       </div>

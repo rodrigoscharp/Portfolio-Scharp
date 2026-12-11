@@ -1,5 +1,6 @@
 "use client";
 
+import Title from "@/components/Title";
 import { SETUP_IMAGES } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
 
@@ -41,10 +42,9 @@ export default function Workspaces() {
 
   return (
     <section className="pt-24 md:pt-36">
-      <h2 className="mb-8 flex items-center justify-center gap-3 text-center text-[clamp(1.4rem,2.4vw,2rem)] font-medium">
-        <span className="text-accent">✳</span> {t("My Workspaces so far", "Meus setups até aqui")}{" "}
-        <span className="text-accent">✳</span>
-      </h2>
+      <Title size="md" className="mx-auto mb-8 px-5 text-center md:mb-12">
+        {t("My Workspaces so far", "Meus setups até aqui")}
+      </Title>
       <div className="group overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_5%,#000_95%,transparent)]">
         <div className="marquee-track gap-0 [animation-duration:60s] group-hover:[animation-play-state:paused]">
           <div className="flex shrink-0 gap-5 pr-5">{items}</div>

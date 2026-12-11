@@ -476,7 +476,7 @@ export default function MentoriaPage() {
               <Link href="/">Portfólio</Link>
               <a href="https://www.linkedin.com/in/rodrigo-scharp-8728a7277" target="_blank" rel="noopener noreferrer">LinkedIn</a>
               <a href="https://www.instagram.com/rodrigoscharp" target="_blank" rel="noopener noreferrer">Instagram</a>
-              <a href="mailto:rodrigoscharp@gmail.com">E-mail</a>
+              <a href="mailto:contato@rodrigoscharp.com">E-mail</a>
             </div>
           </div>
 

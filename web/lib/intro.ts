@@ -2,8 +2,8 @@
    Hero and Beto read this to start their own entrances after it. */
 
 const KEY = "intro-seen";
-/* 00 + name reveal + zoom; the hero and Beto enter right after. */
-export const INTRO_SECONDS = 3;
+/* Switch, light and the name's trip to the hero; everything else enters right after. */
+export const INTRO_SECONDS = 2;
 
 // Decided once per page load, so React's double-run of effects in dev and
 // re-renders all agree while the intro is playing.

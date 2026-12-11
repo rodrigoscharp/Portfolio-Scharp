@@ -3,11 +3,11 @@ import { SITE } from "@/lib/data";
 import { T } from "@/lib/i18n";
 
 const pill =
-  "rounded-full border border-ink px-6 py-2.5 text-[12px] font-normal uppercase transition-colors hover:bg-ink hover:text-paper";
+  "rounded-full border border-line px-6 py-2.5 text-[12px] font-normal uppercase transition-colors hover:bg-ink hover:text-paper";
 
 export default function Footer() {
   return (
-    <footer className="grid items-end gap-6 px-6 pb-8 text-[13px] md:grid-cols-3 md:px-[4.4rem]">
+    <footer className="grid items-end gap-6 px-6 pb-8 pt-8 text-[13px] md:grid-cols-3 md:px-[4.4rem]">
       <p className="font-medium leading-tight">
         <T en="Design & Developed" pt="Design & desenvolvimento" />
         <br />

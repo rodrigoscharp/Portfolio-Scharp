@@ -504,7 +504,7 @@ export default function BetoGuide() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35 }}
           style={{ x: bubbleDx }}
-          className={`pointer-events-auto absolute w-[min(76vw,280px)] rounded-2xl border border-ink bg-bg px-4 py-3 text-[14px] leading-snug shadow-[0_18px_40px_-18px_rgba(0,0,0,.45)] ${bubbleCls}`}
+          className={`pointer-events-auto absolute w-[min(76vw,280px)] rounded-2xl border border-line bg-bg px-4 py-3 text-[14px] leading-snug shadow-[0_18px_40px_-18px_rgba(0,0,0,.45)] ${bubbleCls}`}
         >
           <p className="min-h-[2.6em]">{typed}</p>
           <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-ink-soft">

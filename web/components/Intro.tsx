@@ -27,7 +27,7 @@ export default function Intro() {
           Rodrigo <PeaceHand className={icon} strokeWidth={1.9} />,{" "}
           {t("building software since", "construindo software desde")}{" "}
           <span className="whitespace-nowrap">
-            <span className="mx-[0.05em] inline-block rounded-full border-[1.5px] border-ink px-[0.35em] py-[0.02em] align-[0.02em] text-[0.92em] font-semibold leading-[1.3]">
+            <span className="mx-[0.05em] inline-block rounded-full border-[1.5px] border-line px-[0.35em] py-[0.02em] align-[0.02em] text-[0.92em] font-semibold leading-[1.3]">
               {SITE.startYear}
             </span>
             ,

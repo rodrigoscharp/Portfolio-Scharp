@@ -92,7 +92,7 @@ export default function CommandPalette() {
           <motion.div
             role="dialog"
             aria-label={t("Command menu", "Menu de comandos")}
-            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-ink bg-bg shadow-[0_30px_80px_-20px_rgba(0,0,0,.5)]"
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_30px_80px_-20px_rgba(0,0,0,.5)]"
             initial={{ y: -12, scale: 0.97 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: -8, scale: 0.98 }}

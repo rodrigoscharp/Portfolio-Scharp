@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/PageShell";
 import Career from "@/components/Career";
-import WorkTable from "@/components/WorkTable";
+import ProjectGrid from "@/components/ProjectGrid";
 
 export const metadata: Metadata = {
   title: "Work",
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 export default function WorkPage() {
   return (
     <PageShell>
+      <ProjectGrid />
       <Career />
-      <WorkTable />
     </PageShell>
   );
 }

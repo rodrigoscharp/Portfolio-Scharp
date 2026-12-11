@@ -10,16 +10,18 @@ import {
   useMotionValue,
   useTransform,
 } from "framer-motion";
+import EventsLight from "@/components/events/EventsLight";
+import { SoundToggle } from "@/components/SoundFX";
+import { NAV } from "@/lib/data";
+import { NAV_PT } from "@/lib/data.pt";
 import { EVENTS, TEASERS, parseFocus } from "@/lib/events";
 import { EVENTS_PT } from "@/lib/events.pt";
-import { useL, useLang } from "@/lib/i18n";
+import { LangSwitch, useL, useLang } from "@/lib/i18n";
 import { EventsScene } from "@/lib/eventsScene";
 import { Lethargy, easeInOutQuart, easeInQuad, easeOutQuad } from "@/lib/motion";
 
 const N = EVENTS.length;
-const LOADER_BG = "#0d0d0d";
-const LOADER_ACCENT = "#46647f";
-const LIMBO = "#0d0d0d";
+const LOADER_ACCENT = "#8b7dff";
 const SINE = "cubic-bezier(0.39, 0.575, 0.565, 1)";
 
 const items = EVENTS.map((e) => ({ image: e.image, focus: parseFocus(e.focus), accent: e.accent }));
@@ -102,7 +104,7 @@ function NameJoke({ color, active }: { color: string; active: boolean }) {
       ref={rootRef}
       onMouseEnter={trigger}
       onClick={trigger}
-      className="inline-flex text-[14px] font-bold uppercase leading-[1.5em] tracking-[2px] min-[1600px]:text-[16px] [&_span]:inline-block"
+      className="inline-flex text-[14px] font-normal uppercase leading-[1.5em] tracking-wide [&_span]:inline-block"
       style={{ color, transition: `color .65s ${SINE}`, pointerEvents: "auto" }}
     >
       <motion.span style={{ transform: y1 }}>
@@ -181,7 +183,7 @@ function FastNav({ index, fastIndex, open, wide, onOpen, onHover, onClose, onPic
   const cur = open ? fastIndex : index;
   const pad = wide ? "8px 50px 8px 0" : "5px 40px 5px 0";
   const bh = wide ? 20 : 16;
-  const fs = wide ? 20 : 16;
+  const fs = wide ? 24 : 20;
 
   return (
     <>
@@ -238,7 +240,7 @@ function FastNav({ index, fastIndex, open, wide, onOpen, onHover, onClose, onPic
                   onClick={() => armed.current && onPick(i)}
                 >
                   <motion.div
-                    className="font-bold uppercase leading-[1.5em] tracking-[1px]"
+                    className="font-semibold leading-[1.5em] tracking-[-0.02em]"
                     style={{ fontSize: fs, visibility: vis }}
                   >
                     {e.title}
@@ -332,14 +334,14 @@ function Loader({
             </motion.div>
           </div>
           <p
-            className="mt-2 text-[14px] font-bold uppercase tracking-[2px] text-white min-[1600px]:text-[16px]"
+            className="mt-3 text-[17px] text-white/85 min-[1600px]:text-[19px]"
             style={item(1)}
           >
-            {t("Conferences · Summits · Forums", "Conferências · Summits · Fóruns")}
+            {t("Conferences, summits and forums", "Conferências, summits e fóruns")}
           </p>
         </div>
         <p
-          className="max-w-[450px] rounded-[31.5px] rounded-bl-none border border-white/5 bg-white/10 px-[30px] py-[22px] text-[18px] leading-[1.5em] text-white"
+          className="max-w-[450px] rounded-[31.5px] rounded-bl-none border border-white/15 bg-black/45 px-[30px] py-[22px] text-[18px] leading-[1.5em] text-white"
           style={item(2)}
         >
           {teaser}
@@ -584,13 +586,15 @@ export default function EventsShow() {
     [go],
   );
 
-  const bg = fastOpen ? LIMBO : phase === "loading" ? LOADER_BG : cur.bg;
+  // Low while loading, up with the show, down again under the fast navigation.
+  const light = fastOpen ? 0.3 : phase === "loading" ? 0.4 : 0.9;
+  const nav = useL(NAV, NAV_PT);
   const ready = phase !== "loading";
   const previewH = 0.098125 * vp.w;
 
   if (failed) {
     return (
-      <div className="fixed inset-0 grid place-items-center bg-[#0d0d0d] px-6 text-center text-white">
+      <div className="fixed inset-0 grid place-items-center bg-black px-6 text-center text-white">
         <p>
           {t("This browser couldn't start WebGL.", "Este navegador não conseguiu iniciar o WebGL.")}{" "}
           <Link href="/" className="underline">
@@ -604,13 +608,13 @@ export default function EventsShow() {
   const titleStyle = (fill: boolean, color: string, len: number): React.CSSProperties => ({
     fontFamily: "var(--font-archivo), sans-serif",
     fontWeight: 900,
-    fontStretch: "100%",
-    letterSpacing: "-0.03em",
-    fontSize: len <= 8 ? "7vw" : len <= 11 ? "6.1vw" : "5.3vw",
+    fontStretch: "125%",
+    letterSpacing: "-0.045em",
+    fontSize: len <= 8 ? "6.2vw" : len <= 11 ? "5.2vw" : "4.5vw",
     lineHeight: "1em",
     marginBottom: "0.91vw",
     color: fill ? color : "transparent",
-    WebkitTextStroke: fill ? "0.02em currentColor" : `2px ${color}`,
+    WebkitTextStroke: fill ? undefined : `2px ${color}`,
     whiteSpace: "nowrap",
   });
 
@@ -638,12 +642,12 @@ export default function EventsShow() {
             if (el) ctaRefs.current.set(idx, el);
             else ctaRefs.current.delete(idx);
           }}
-          className={`inline-flex items-center gap-[0.62em] font-bold uppercase leading-[1.5em] tracking-[2px] ${
-            wide ? "text-[20px]" : "text-[16px]"
+          className={`inline-flex items-center gap-[0.62em] rounded-full border border-white/20 bg-black/45 px-[1.3em] py-[0.55em] font-medium leading-[1.5em] ${
+            wide ? "text-[18px]" : "text-[16px]"
           }`}
-          style={{ marginTop: wide ? 54 : 34, visibility: fill ? "hidden" : "visible" }}
+          style={{ marginTop: wide ? 44 : 28, visibility: fill ? "hidden" : "visible" }}
         >
-          {ev.place} · {ev.date}
+          {ev.place}, {ev.date}
           <span style={{ color: ev.accent }}>✦</span>
         </div>
       </div>
@@ -652,17 +656,10 @@ export default function EventsShow() {
 
   return (
     <div
-      className="fixed inset-0 select-none overflow-hidden font-[family-name:var(--font-poppins)] text-white"
-      style={{ background: LOADER_BG }}
+      className="fixed inset-0 select-none overflow-hidden bg-black font-[family-name:var(--font-poppins)] text-white"
     >
       {/* background */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: bg,
-          transition: `background-color ${fastOpen ? 0.4 : 0.65}s ${SINE}`,
-        }}
-      />
+      <EventsLight index={fastIndex ?? index} level={light} />
 
       {/* canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 z-[1] h-full w-full" />
@@ -672,7 +669,7 @@ export default function EventsShow() {
         ref={barRef}
         className="absolute bottom-0 left-0 top-0 z-[2] w-[10px]"
         style={{
-          background: fastOpen ? "transparent" : cur.accent,
+          background: fastOpen ? "transparent" : LOADER_ACCENT,
           transition: `background-color .65s ${SINE}`,
           opacity: ready ? 1 : 0,
         }}
@@ -728,14 +725,20 @@ export default function EventsShow() {
         transition={{ duration: 0.35, ease: [0.4, 0, 0.4, 1] }}
       >
         <NameJoke color={cur.ink} active={phase === "home"} />
-        <Link
-          ref={homeRef}
-          href="/"
-          className="text-[14px] font-bold uppercase leading-[1.5em] tracking-[2px] min-[1600px]:text-[16px]"
-          style={{ color: cur.ink, transition: `color .65s ${SINE}`, pointerEvents: "auto" }}
-        >
-          {t("Home", "Início")}
-        </Link>
+        <nav className="pointer-events-auto absolute left-1/2 flex -translate-x-1/2 gap-10 text-[14px] uppercase max-[1100px]:hidden">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className={`hover:opacity-60 ${n.href === "/events" ? "opacity-60" : ""}`}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="pointer-events-auto flex items-center gap-6 text-[14px]">
+          <SoundToggle />
+          <LangSwitch className="font-normal" />
+          <Link ref={homeRef} href="/" className="uppercase leading-[1.5em] hover:opacity-60">
+            {t("Home", "Início")}
+          </Link>
+        </div>
       </motion.div>
 
       {/* right edge indicator, slides in as the pointer nears "Home" */}

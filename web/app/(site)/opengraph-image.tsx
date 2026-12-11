@@ -16,8 +16,8 @@ export default function OG() {
           height: "100%",
           padding: "72px 80px",
           background:
-            "radial-gradient(120% 100% at 85% 0%, #ffe4d0 0%, #fffcf3 55%, #fffcf3 100%)",
-          color: "#030309",
+            "radial-gradient(90% 90% at 90% 0%, #2a1dff 0%, #0b0838 45%, #000000 100%)",
+          color: "#f5f5f7",
           fontFamily: "sans-serif",
         }}
       >
@@ -42,7 +42,7 @@ export default function OG() {
               fontWeight: 900,
               letterSpacing: -8,
               lineHeight: 0.92,
-              color: "#fd601a",
+              color: "#f5f5f7",
             }}
           >
             SOFTWARE
@@ -64,7 +64,7 @@ export default function OG() {
               marginTop: 32,
               fontSize: 30,
               fontWeight: 300,
-              color: "#222222",
+              color: "#9b9ba7",
             }}
           >
             Java · Spring Boot · AWS · Tech Lead · Founder &amp; CTO
