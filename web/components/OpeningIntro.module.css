@@ -21,18 +21,6 @@
   background: var(--dark);
 }
 
-/* The links page keeps its own orange. */
-.warm {
-  --dark: #09090d;
-  --torch: #ffb48a;
-  --torch-edge: #8f3a14;
-  --on-a: #ff9a5c;
-  --on-b: #ff5a1f;
-  --well-a: #ff6f36;
-  --well-b: #d8400d;
-  --second: #ffd9c2;
-}
-
 :global(html.intro-pending) .cover,
 :global(html.intro-gate) .cover {
   display: block;

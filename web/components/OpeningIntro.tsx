@@ -15,7 +15,6 @@ import css from "./OpeningIntro.module.css";
    (browsers block sound until a click); without it the switch flips itself. */
 
 const VIOLET = palette(["#000000", "#12066b", "#3a22ff", "#8b7dff", "#f1edff"]);
-const ORANGE = palette(["#09090d", "#3d1204", "#ff5a1f", "#ff9a5c", "#fff0dd"]);
 const EMBER = 0.34; // the faint light on the floor while the room is dark
 
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -46,7 +45,7 @@ export default function OpeningIntro({ gate = false }: { gate?: boolean }) {
     // Keeps the cover up past the inline script's safety timeout while waiting.
     if (gate) root.classList.add("intro-gate");
     const stop = canvas.current
-      ? startGradient(canvas.current, { kind: "wave", colors: () => (gate ? VIOLET : ORANGE), level: () => level.current })
+      ? startGradient(canvas.current, { kind: "wave", colors: () => VIOLET, level: () => level.current })
       : undefined;
     let id = 0;
     try {
@@ -146,7 +145,7 @@ export default function OpeningIntro({ gate = false }: { gate?: boolean }) {
   if (!show) return null;
 
   return (
-    <motion.div ref={cover} className={`${css.cover} ${gate ? "" : css.warm} ${lit ? css.lit : ""}`} style={{ opacity }}>
+    <motion.div ref={cover} className={`${css.cover} ${lit ? css.lit : ""}`} style={{ opacity }}>
       <canvas ref={canvas} aria-hidden className={css.light} />
 
       <div className={css.room}>

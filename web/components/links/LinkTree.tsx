@@ -1,16 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type PointerEvent, type ReactNode } from "react";
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  type Variants,
-} from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, type Variants } from "framer-motion";
 import { INTRO_SECONDS, introPending } from "@/lib/intro";
 import { LINK_CARDS, LINK_COUPONS, LINK_PROFILE, LINK_SOCIALS, type Coupon, type LinkCard } from "@/lib/links";
+import { palette, startGradient } from "@/lib/liveGradient";
+import { PROJECT_LIGHT } from "@/lib/timeline";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -20,50 +16,42 @@ const list: Variants = {
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 22, filter: "blur(8px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: EASE } },
+  hidden: { opacity: 0, y: 22 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
 };
 
-function Arrow({ className = "" }: { className?: string }) {
+const PAGE_LIGHT = palette(["#000000", "#12066b", "#3a22ff", "#8b7dff", "#f1edff"]);
+/* Which project's light (lib/timeline.ts) each card gets, and its folds. */
+const CARD_LIGHT: Record<string, { slug: string; seed: number }> = {
+  about: { slug: "myhub", seed: 1.3 },
+  muno: { slug: "muno", seed: 2.2 },
+  myhub: { slug: "myhub", seed: 4.4 },
+};
+
+/** The site's living light: the page's wave, or a card's silk. */
+function Light({ id }: { id?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    if (!id) return startGradient(ref.current, { kind: "wave", colors: () => PAGE_LIGHT, level: () => 0.6 });
+    const { slug, seed } = CARD_LIGHT[id] ?? CARD_LIGHT.about;
+    const colors = palette(PROJECT_LIGHT[slug]);
+    return startGradient(ref.current, { kind: "silk", colors: () => colors, seed });
+  }, [id]);
+  return <canvas ref={ref} className="lt-light" aria-hidden />;
+}
+
+function Arrow() {
   return (
-    <span className={`lt-arrow ${className}`} aria-hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 17 17 7M8 7h9v9" />
-      </svg>
-    </span>
+    <svg className="lt-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M7 17 17 7M8 7h9v9" />
+    </svg>
   );
 }
 
-/**
- * Pressable link card: a spotlight follows the finger or cursor, a mouse tilts
- * it in 3D, and a press gives a short haptic tick on Android.
- */
+/** Pressable card, with a short haptic tick on Android. */
 function Card({ card, className, children }: { card: LinkCard; className: string; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const rx = useMotionValue(0);
-  const ry = useMotionValue(0);
-  const rotateX = useSpring(rx, { stiffness: 220, damping: 18 });
-  const rotateY = useSpring(ry, { stiffness: 220, damping: 18 });
-
-  const track = (e: PointerEvent<HTMLAnchorElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    e.currentTarget.style.setProperty("--mx", `${x * 100}%`);
-    e.currentTarget.style.setProperty("--my", `${y * 100}%`);
-    if (e.pointerType === "mouse" && !reduce) {
-      rx.set((0.5 - y) * 8);
-      ry.set((x - 0.5) * 8);
-    }
-  };
-
-  const reset = () => {
-    rx.set(0);
-    ry.set(0);
-  };
-
   const external = !card.href.startsWith("https://rodrigoscharp.com");
-
   return (
     <motion.a
       href={card.href}
@@ -71,52 +59,30 @@ function Card({ card, className, children }: { card: LinkCard; className: string
       rel={external ? "noopener noreferrer" : undefined}
       className={`lt-card ${className}`}
       variants={item}
-      style={{ rotateX, rotateY, transformPerspective: 900 }}
-      whileTap={{ scale: 0.965 }}
-      onPointerMove={track}
-      onPointerDown={(e) => {
-        track(e);
-        navigator.vibrate?.(8);
-      }}
-      onPointerLeave={reset}
+      whileTap={{ scale: 0.97 }}
+      onPointerDown={() => navigator.vibrate?.(8)}
     >
-      <span className="lt-spot" aria-hidden />
+      <Light id={card.id} />
       {children}
+      <Arrow />
     </motion.a>
   );
 }
 
 function FeaturedCard({ card }: { card: LinkCard }) {
-  const tags = card.tags ?? [];
   return (
     <Card card={card} className="lt-featured">
       {card.image && (
-        <span className="lt-featured__photo" aria-hidden>
-          <Image src={card.image} alt="" fill sizes="280px" priority draggable={false} />
+        <span className="lt-photo" aria-hidden>
+          <Image src={card.image} alt="" fill sizes="320px" priority draggable={false} />
         </span>
       )}
-      <span className="lt-featured__glow" aria-hidden />
-      <span className="lt-featured__top">
-        <span className="lt-eyebrow">
-          <span className="lt-dot" />
-          {card.eyebrow}
-        </span>
-        <Arrow />
-      </span>
-      <span className="lt-featured__title">
+      <span className="lt-shade" aria-hidden />
+      <span className="lt-display lt-featured__title">
         {card.title}
-        <span className="lt-featured__period">?</span>
+        <span>?</span>
       </span>
       <span className="lt-sub">{card.subtitle}</span>
-      <span className="lt-marquee" aria-hidden>
-        <span className="lt-marquee__track">
-          {[...tags, ...tags].map((t, i) => (
-            <span key={i} className="lt-marquee__item">
-              {t}
-            </span>
-          ))}
-        </span>
-      </span>
     </Card>
   );
 }
@@ -124,34 +90,13 @@ function FeaturedCard({ card }: { card: LinkCard }) {
 function ProductCard({ card }: { card: LinkCard }) {
   return (
     <Card card={card} className="lt-product">
-      <span className="lt-product__bg" style={{ background: card.bg }} aria-hidden>
-        {card.glow && (
-          <>
-            <span className="lt-product__glow lt-product__glow--a" style={{ background: `radial-gradient(closest-side, ${card.glow[0]}, transparent)` }} />
-            <span className="lt-product__glow lt-product__glow--b" style={{ background: `radial-gradient(closest-side, ${card.glow[1]}, transparent)` }} />
-          </>
-        )}
-        {card.mark && (
-          <span
-            className="lt-product__mark"
-            style={{ maskImage: `url(${card.mark})`, WebkitMaskImage: `url(${card.mark})` }}
-          />
-        )}
-        <span className="lt-product__dots" />
-      </span>
-      <span className="lt-product__top">
-        <span className="lt-pill" style={{ color: card.accent }}>
-          {card.eyebrow}
-        </span>
-        <Arrow />
-      </span>
-      <span className="lt-product__title">{card.title}</span>
-      <span className="lt-product__sub">{card.subtitle}</span>
+      <span className="lt-shade" aria-hidden />
+      <span className="lt-display lt-product__title">{card.title}</span>
+      <span className="lt-sub">{card.subtitle}</span>
       {card.image && (
-        <span className="lt-product__phone" aria-hidden>
-          <span className="lt-product__screen" style={{ aspectRatio: card.aspect }}>
+        <span className="lt-phone" aria-hidden>
+          <span className="lt-phone__screen">
             <Image src={card.image} alt="" fill sizes="(max-width: 480px) 45vw, 200px" draggable={false} />
-            <span className="lt-product__island" />
           </span>
         </span>
       )}
@@ -183,13 +128,10 @@ const SOCIAL_ICONS: Record<(typeof LINK_SOCIALS)[number]["id"], ReactNode> = {
   ),
 };
 
-/* Partner coupon: tapping the card opens the store, tapping the code copies it. */
-function CouponCard({ c }: { c: Coupon }) {
+/* Partner coupon: the name opens the store, the code copies itself. */
+function CouponRow({ c }: { c: Coupon }) {
   const [copied, setCopied] = useState(false);
-  const dark = c.bg !== "#f2f0ea";
-  const copy = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(c.code);
       setCopied(true);
@@ -197,25 +139,18 @@ function CouponCard({ c }: { c: Coupon }) {
     } catch {}
   };
   return (
-    <motion.a
-      variants={item}
-      href={c.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`lt-coupon ${dark ? "" : "is-light"}`}
-      style={{ background: c.bg, ["--coupon-accent" as string]: c.accent }}
-    >
-      <span className="lt-coupon__info">
-        <span className="lt-coupon__tag">Cupom de desconto</span>
-        <span className="lt-coupon__brand">{c.brand}</span>
+    <li className="lt-coupon">
+      <a href={c.href} target="_blank" rel="noopener noreferrer" className="lt-coupon__info">
+        <span className="lt-display lt-coupon__brand">{c.brand}</span>
         <span className="lt-coupon__what">{c.what}</span>
-      </span>
-      <span className="lt-coupon__cut" aria-hidden />
+      </a>
       <button type="button" className="lt-coupon__code" onClick={copy} aria-label={`Copiar cupom ${c.code}`}>
-        <span className="lt-coupon__value">{c.code}</span>
-        <span className="lt-coupon__copy">{copied ? "Copiado ✓" : "Copiar"}</span>
+        <span aria-live="polite">{copied ? "Copiado" : c.code}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {copied ? <path d="m5 13 5 5 9-11" /> : <path d="M9 9h10v11H9zM15 9V4H5v11h4" />}
+        </svg>
       </button>
-    </motion.a>
+    </li>
   );
 }
 
@@ -275,11 +210,7 @@ export default function LinkTree() {
   return (
     <main className="lt">
       <div className="lt-bg" aria-hidden>
-        <span className="lt-blob lt-blob--a" />
-        <span className="lt-blob lt-blob--b" />
-        <span className="lt-blob lt-blob--c" />
-        <span className="lt-grid" />
-        <span className="lt-grain" />
+        <Light />
       </div>
 
       <motion.div
@@ -291,9 +222,7 @@ export default function LinkTree() {
         transition={{ staggerChildren: 0.08, delayChildren: introPending() ? INTRO_SECONDS - 0.35 : 0.15 }}
       >
         <motion.header className="lt-top" variants={item}>
-          <span className="lt-mark" aria-hidden>
-            S<span>.</span>
-          </span>
+          <span className="lt-mark">{LINK_PROFILE.name}</span>
           <ShareButton />
         </motion.header>
 
@@ -306,10 +235,13 @@ export default function LinkTree() {
           </motion.div>
         </nav>
 
-        <motion.section className="lt-coupons" variants={list} aria-label="Cupons de desconto">
-          {LINK_COUPONS.map((c) => (
-            <CouponCard key={c.id} c={c} />
-          ))}
+        <motion.section className="lt-coupons" variants={item}>
+          <h2 className="lt-label">Cupons de desconto</h2>
+          <ul>
+            {LINK_COUPONS.map((c) => (
+              <CouponRow key={c.id} c={c} />
+            ))}
+          </ul>
         </motion.section>
 
         <Socials />
