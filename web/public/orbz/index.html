@@ -88,6 +88,43 @@ const SHELLS = 12;
 // Portfolio embed: a smooth plush body instead of 12 alpha-tested fur shells.
 // One mesh per Orb, no transparency sorting, no aliasing on weak GPUs.
 const SMOOTH = true;
+// Pelo de veludo (29/12/2026): o corpo liso vira a pele e por cima saem camadas de pelo com transparência suave
+// (alphaToCoverage, o mesmo shader do app). 16 camadas em vez das 32 do app: o portfólio roda em qualquer máquina.
+const CAMADAS = 16;
+// O palco do portfólio é bem mais claro que a sala do app: o pelo leva a cor um tom abaixo para não lavar.
+const TOM_DO_PELO = 0.5;
+const fios = (() => {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), im = g.createImageData(N, N);
+  let sd = 99; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.pow(r(), 0.75) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t;
+})();
+function camadaDePelo(camada, comprimento, queda) {
+  const m = new THREE.MeshStandardMaterial({ name: 'pelo', roughness: 0.95, metalness: 0 });
+  m.alphaToCoverage = true;
+  const u = { uCamada: { value: camada }, uPelo: { value: comprimento }, uQueda: { value: queda }, uFios: { value: fios }, uGrao: { value: 1.6 }, uMacio: { value: 0.16 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uCamada; uniform float uPelo; uniform float uQueda; varying vec3 vPeloP; varying vec3 vPeloN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPeloP = position; vPeloN = normal;\ntransformed += normal * uPelo * uCamada; transformed.y -= uQueda * uCamada * uCamada;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uCamada; uniform float uGrao; uniform float uMacio; uniform sampler2D uFios; varying vec3 vPeloP; varying vec3 vPeloN;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 pw = pow(abs(normalize(vPeloN)), vec3(6.0)); pw /= (pw.x + pw.y + pw.z);
+        float fio = texture2D(uFios, vPeloP.yz * uGrao).r * pw.x + texture2D(uFios, vPeloP.xz * uGrao).r * pw.y + texture2D(uFios, vPeloP.xy * uGrao).r * pw.z;
+        float tufo = texture2D(uFios, vPeloP.xy * 0.035 + vPeloP.zz * 0.021).r;
+        fio = fio * mix(0.72, 1.0, tufo) + 0.06;
+        float viva = smoothstep(uCamada - uMacio, uCamada + uMacio, fio);
+        if (viva < 0.02) discard;
+        diffuseColor.a = viva;
+        diffuseColor.rgb *= mix(0.8, 1.08, uCamada * uCamada) * mix(0.96, 1.03, tufo);`);
+  };
+  m.customProgramCacheKey = () => 'orbz-pelo';
+  return m;
+}
 
 const mWhite = new THREE.MeshPhysicalMaterial({ name: 'olho_branco', color: 0xFBFBF8, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
 const mPupil = new THREE.MeshPhysicalMaterial({ name: 'pupila', color: 0x111010, roughness: 0.15, clearcoat: 1 });
@@ -126,7 +163,9 @@ const SHAPES = {
   pilula: (x, y, z) => [x * 0.74, floorY(y * 1.38, -1.22, 0.25), z * 0.74],
   mochi:  (x, y, z) => { const Y = y > 0 ? y * 0.82 : y * 0.5, k = 1 + 0.05 * (1 - y * y); return [x * 1.3 * k, floorY(Y, -0.4, 0.2), z * 1.02 * k]; },
   cubo:   (x, y, z) => { const n = 4.5, k = 0.9 / Math.pow(Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n, 1 / n); return [x * k, floorY(y * k, -0.86, 0.2), z * k]; },
-  gota:   (x, y, z) => { const Y0 = y * 1.3, k = 1 - 0.6 * sstep(-0.9, 1.3, Y0); return [x * k * 1.08, floorY(Y0, -1.14, 0.25), z * k * 1.08]; },
+  gota:   (x, y, z) => { const k = 1.08 - 0.5 * sstep(-0.2, 1, y) * sstep(-0.2, 1, y); return [x * k * 0.95, floorY(y * 1.24 + 0.1 * sstep(0.3, 1, y), -0.9, 0.2), z * k * 0.95]; },
+  sino:   (x, y, z) => { const k = 1.2 - 0.46 * sstep(-0.5, 1, y); return [x * k, floorY(y * 0.94, -0.7, 0.15), z * k * 0.96]; },
+  tecla:  (x, y, z) => { const n = 4.2, k = 1 / Math.pow(Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n, 1 / n); return [x * k * 1.12, floorY(y * k * 0.8, -0.66, 0.2), z * k * 0.86]; },
   bolinha: (x, y, z) => [x, floorY(y, -0.8), z],
   ovinho:  (x, y, z) => { const k = 1 - 0.14 * y; return [x * k * 0.92, floorY(y * 1.2, -0.98), z * k * 0.92]; },
   cubinho: (x, y, z) => { const n = 3.6, k = 1 / Math.pow(Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n, 1 / n) * 0.88; return [x * k, floorY(y * k * 1.06, -0.88, 0.2), z * k * 0.95]; },
@@ -136,11 +175,12 @@ const EMOS = { neutro: 'Neutro', feliz: 'Feliz', triste: 'Triste', bravo: 'Bravo
 const EK = Object.keys(EMOS);
 
 const TEAM = [
-  { name: 'Beto',  role: 'Coordinator', shape: 'bolinha', pal: 'menta', fur: 0.13, droop: 0.035, eye: { x: 0.3, y: 0.2, s: 1 }, acc: 'fone', x: -6.2 },
-  { name: 'Lume',  role: 'Research',    shape: 'ovinho',  pal: 'lilas',   fur: 0.13, droop: 0.035, eye: { x: 0.27, y: 0.35, s: 1 }, acc: 'oculos1', x: -3.1 },
-  { name: 'Cifra', role: 'Finance',    shape: 'cubinho', pal: 'verde',   fur: 0.13, droop: 0.035, eye: { x: 0.3, y: 0.2, s: 1.12 }, acc: 'gravata', x: 0 },
-  { name: 'Tico',  role: 'Calendar',      shape: 'pudim',   pal: 'azul',    fur: 0.13, droop: 0.035, eye: { x: 0.31, y: 0.24, s: 1.1 }, acc: 'antena', x: 3.1 },
-  { name: 'Bit',   role: 'Code',      shape: 'pilula',  pal: 'claude',   fur: 0.11, droop: 0.03, eye: { x: 0.25, y: 0.52, s: 0.95 }, acc: 'codigo', x: 6.2 }
+  // Pelúcia de estúdio (29/12/2026): as mesmas formas, cores e olhos grandes do app (Orbz components/orbz/equipe.ts).
+  { name: 'Beto',  role: 'Coordinator', shape: 'bolinha', pal: 'menta',   fur: 0.13, droop: 0.035, eye: { x: 0.33, y: 0.12, s: 1.32 }, acc: 'fone', x: -6.2 },
+  { name: 'Lume',  role: 'Research',    shape: 'gota',    pal: 'lilas',   fur: 0.13, droop: 0.035, eye: { x: 0.31, y: 0.02, s: 1.26 }, acc: 'oculos1', x: -3.1 },
+  { name: 'Cifra', role: 'Finance',     shape: 'cubinho', pal: 'verde',   fur: 0.13, droop: 0.035, eye: { x: 0.32, y: 0.18, s: 1.3 },  acc: 'gravata', x: 0 },
+  { name: 'Tico',  role: 'Calendar',    shape: 'sino',    pal: 'azul',    fur: 0.13, droop: 0.035, eye: { x: 0.32, y: 0.1, s: 1.3 },   acc: 'antena', x: 3.1 },
+  { name: 'Bit',   role: 'Code',        shape: 'tecla',   pal: 'laranja', fur: 0.11, droop: 0.03,  eye: { x: 0.36, y: 0.14, s: 1.22 }, acc: 'codigo', x: 6.2 }
 ];
 const SAVE_KEY = 'time-do-beto-v3';
 if (false) try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (Array.isArray(s)) s.forEach((v, i) => { if (TEAM[i]) ['name', 'role', 'pal'].forEach(k => { if (v[k] != null) TEAM[i][k] = v[k]; }); }); } catch {}
@@ -183,7 +223,7 @@ const agents = TEAM.map((cfg, i) => {
     fur: makeFurMat(),
     tuft: new THREE.MeshStandardMaterial({ name: 'topete', roughness: 1 }),
     lidLine: new THREE.MeshStandardMaterial({ name: 'palpebra_linha', roughness: 0.8 }),
-    acc: new THREE.MeshPhysicalMaterial({ name: 'acessorio', roughness: 0.4, clearcoat: 0.5 }),
+    acc: new THREE.MeshPhysicalMaterial({ name: 'acessorio', roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.5 }),
     acc2: new THREE.MeshStandardMaterial({ name: 'acessorio2', roughness: 0.8 }),
     led: new THREE.MeshStandardMaterial({ name: 'led', color: 0x4BE08A, emissive: 0x4BE08A, emissiveIntensity: 0.5 }),
     dot: new THREE.MeshStandardMaterial({ name: 'balao_ponto', roughness: 0.5 })
@@ -191,17 +231,19 @@ const agents = TEAM.map((cfg, i) => {
   const st = { lookX: 0, lookY: 0, squashT: -1, blinkT: 1 + Math.random() * 3, phase: Math.random() * 6, w: Object.fromEntries(EK.map(k => [k, k === (cfg.emo || 'neutro') ? 1 : 0])),
     hop: null, nextHappyHop: 1, lean: 0, tmpEmo: null, tmpT: 0, talk: false, lastRed: -1, prevEff: cfg.emo || 'neutro', lr: 0, ly: 0 };
   cfg.emo = cfg.emo || 'neutro';
-  return { cfg, root, mats, st, rig: null, head: new V3() };
+  return { cfg, root, mats, st, rig: null, head: new V3(), pelo: [] };
 });
 
 function applyPalette(a, red = 0) {
-  const p = PAL[a.cfg.pal] || PAL.laranja, base = new THREE.Color(p.fur).lerp(new THREE.Color(0xE0453A), red * 0.6);
-  a.mats.base.color.copy(base).multiplyScalar(SMOOTH ? 0.92 : 0.42);
+  const p = PAL[a.cfg.pal] || PAL.laranja, hsl = new THREE.Color(p.fur).getHSL({ h: 0, s: 0, l: 0 });
+  const base = new THREE.Color().setHSL(hsl.h, hsl.s * 0.78, hsl.l).lerp(new THREE.Color(0xE0453A), red * 0.6);
+  a.mats.base.color.copy(base).multiplyScalar(0.55);
+  a.pelo.forEach(m => m.color.copy(base).multiplyScalar(TOM_DO_PELO));
   // Sheen in the Orb's own color: a white sheen draws a pale outline on the silhouette.
   if (SMOOTH) a.mats.base.sheenColor.copy(base);
   a.mats.fur.color.copy(base); a.mats.tuft.color.copy(base).multiplyScalar(1.05);
   a.mats.lidLine.color.copy(base).multiplyScalar(0.28);
-  a.mats.acc.color.set(p.acc); a.mats.acc2.color.set(p.acc2); a.mats.dot.color.set(p.fur);
+  a.mats.acc.color.set(0x2D2A26); a.mats.acc2.color.set(0x2D2A26); a.mats.dot.color.set(p.fur);
 }
 
 function buildAgent(a) {
@@ -242,6 +284,18 @@ function buildAgent(a) {
   const body = makeMesh('corpo', bodyGeo, M.base); bodyG.add(body);
   // A smooth body shadowing itself shows a thin dark line along the terminator; the floor shadow stays.
   if (SMOOTH) body.receiveShadow = false;
+  {
+    M.base.sheen = 0; M.base.roughness = 1;
+    const geoPelo = new THREE.SphereGeometry(1, 40, 28), pp = geoPelo.attributes.position;
+    for (let i = 0; i < pp.count; i++) { const r = F(pp.getX(i), pp.getY(i), pp.getZ(i)); pp.setXYZ(i, r[0], r[1], r[2]); }
+    geoPelo.computeVertexNormals();
+    { const np = geoPelo.attributes.normal; for (let i = 0; i < pp.count; i++) pp.setXYZ(i, pp.getX(i) + np.getX(i) * FUR * 0.5, pp.getY(i) + np.getY(i) * FUR * 0.5, pp.getZ(i) + np.getZ(i) * FUR * 0.5); }
+    geoPelo.computeVertexNormals();
+    for (let k = 1; k <= CAMADAS; k++) {
+      const m = camadaDePelo(k / CAMADAS, FUR * 0.75, C.droop * 0.8); m.color.copy(M.base.color).multiplyScalar(TOM_DO_PELO / 0.55); a.pelo.push(m);
+      const casca = new THREE.Mesh(geoPelo, m); casca.name = 'pelo'; casca.castShadow = false; casca.receiveShadow = false; bodyG.add(casca);
+    }
+  }
   if (!SMOOTH) {
     const vc = geo.attributes.position.count, ix = geo.index.array, ic = ix.length, P = geo.attributes.position.array, Nn = nrm.array, UV = geo.attributes.uv.array;
     const pos = new Float32Array(vc * 3 * SHELLS), nor = new Float32Array(vc * 3 * SHELLS), uvs = new Float32Array(vc * 2 * SHELLS), shl = new Float32Array(vc * SHELLS);
@@ -264,11 +318,11 @@ function buildAgent(a) {
   const lidLineGeo = new THREE.TorusGeometry(1, 0.075, 8, 40, Math.PI);
   const eyes = [-1, 1].map(s => {
     const { p: ep, n } = front(C.eye.x * s, C.eye.y);
-    const hold = new THREE.Group(); hold.name = 'olho'; hold.position.copy(ep).addScaledVector(n, FUR * 0.5); orient(hold, n, 0.8); hold.scale.setScalar(C.eye.s);
+    const hold = new THREE.Group(); hold.name = 'olho'; hold.position.copy(ep).addScaledVector(n, FUR * 0.95); orient(hold, n, 0.8); hold.scale.setScalar(C.eye.s * 1.18);
     const planes = [new THREE.Plane(), new THREE.Plane()];
     const wM = mWhite.clone(), pM = mPupil.clone(), sM = mShine.clone(); [wM, pM, sM].forEach(m => m.clippingPlanes = planes);
     const white = makeMesh('olho_branco', new THREE.SphereGeometry(0.2, 40, 28), wM); white.scale.z = 0.62; hold.add(white);
-    const pupil = makeMesh('pupila', new THREE.SphereGeometry(0.095, 28, 18), pM); pupil.scale.z = 0.25; pupil.position.z = 0.112; hold.add(pupil);
+    const pupil = makeMesh('pupila', new THREE.SphereGeometry(0.118, 28, 18), pM); pupil.scale.z = 0.25; pupil.position.z = 0.112; hold.add(pupil);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), sM); sh.name = 'brilho'; sh.position.set(0.04, 0.05, 0.13); hold.add(sh);
     const gU = new THREE.Group(); hold.add(gU); const gL = new THREE.Group(); hold.add(gL);
     const lineU = makeMesh('palpebra_sup', lidLineGeo, M.lidLine, false); lineU.rotation.x = Math.PI / 2; gU.add(lineU);
@@ -283,62 +337,32 @@ function buildAgent(a) {
   const T = topY + FUR;
   if (C.acc === 'fone') {
     const sx = side(0.1).p.x + FUR * 0.6;
-    const band = makeMesh('fone_arco', new THREE.TorusGeometry(sx, 0.045, 16, 72, Math.PI), M.acc); band.scale.y = (T + 0.02 - 0.1) / sx; band.position.y = 0.1; acc.add(band);
+    const band = makeMesh('fone_arco', new THREE.TorusGeometry(sx, 0.06, 16, 72, Math.PI), M.acc); band.scale.y = (T + 0.02 - 0.1) / sx; band.position.y = 0.1; acc.add(band);
     [-1, 1].forEach(s => {
-      const cup = makeMesh('fone_concha', new THREE.CylinderGeometry(0.2, 0.2, 0.12, 40), M.acc); cup.rotation.z = Math.PI / 2; cup.position.set(s * sx, 0.1, 0); acc.add(cup);
-      const pad = makeMesh('fone_almofada', new THREE.TorusGeometry(0.15, 0.055, 14, 36), M.acc2); pad.rotation.y = Math.PI / 2; pad.position.set(s * (sx - 0.06), 0.1, 0); acc.add(pad);
+      const cup = makeMesh('fone_concha', new THREE.SphereGeometry(0.34, 40, 28), M.acc); cup.scale.set(0.5, 1.05, 0.92); cup.position.set(s * (sx + 0.06), 0.1, 0.04); acc.add(cup);
+      const pad = makeMesh('fone_almofada', new THREE.TorusGeometry(0.25, 0.085, 16, 40), M.acc); pad.rotation.y = Math.PI / 2; pad.scale.set(1, 1.05, 0.92); pad.position.set(s * (sx - 0.08), 0.1, 0.04); acc.add(pad);
     });
   } else if (C.acc === 'oculos1') {
-    eyes.forEach(e => { const r = makeMesh('aro', new THREE.TorusGeometry(0.24, 0.022, 16, 56), M.acc); r.position.z = 0.1; e.hold.add(r); const l = makeMesh('lente', new THREE.CircleGeometry(0.235, 40), mLens, false); l.position.z = 0.1; e.hold.add(l); });
+    eyes.forEach(e => { const r = makeMesh('aro', new THREE.TorusGeometry(0.24, 0.036, 16, 56), M.acc); r.position.z = 0.1; e.hold.add(r); const l = makeMesh('lente', new THREE.CircleGeometry(0.235, 40), mLens, false); l.position.z = 0.1; e.hold.add(l); });
     const pa = eyes[0].hold.position, pb = eyes[1].hold.position;
     const br = makeMesh('ponte', new THREE.TorusGeometry(Math.max(Math.abs(pb.x - pa.x) / 2 - 0.22, 0.04), 0.02, 12, 24, Math.PI), M.acc); br.position.set(0, (pa.y + pb.y) / 2 + 0.04, Math.max(pa.z, pb.z) + 0.02); acc.add(br);
   } else if (C.acc === 'gravata') {
-    const bt = front(0, minY * 0.5); const hold = new THREE.Group(); hold.position.copy(bt.p).addScaledVector(bt.n, FUR * 1.15); orient(hold, bt.n); acc.add(hold);
-    [-1, 1].forEach(s => { const cg = new THREE.ConeGeometry(0.19, 0.32, 4, 1); cg.rotateY(Math.PI / 4); const w = makeMesh('gravata_asa', cg, M.acc); w.rotation.z = s * Math.PI / 2; w.scale.set(1, 1, 0.45); w.position.x = s * 0.15; hold.add(w); });
-    const knot = makeMesh('gravata_no', new THREE.SphereGeometry(0.085, 20, 14), M.acc); knot.scale.z = 0.7; hold.add(knot);
-    const e = eyes[1];
-    const mono = makeMesh('monoculo', new THREE.TorusGeometry(0.27, 0.03, 16, 56), mGold); mono.position.z = 0.11; e.hold.add(mono);
-    const glass = makeMesh('monoculo_lente', new THREE.CircleGeometry(0.265, 40), mLens, false); glass.position.z = 0.11; e.hold.add(glass);
-    const ep = e.hold.position, sx = side(ep.y - 0.4).p.x + FUR * 0.6;
-    const ch = new THREE.CatmullRomCurve3([new V3(ep.x + 0.2 * C.eye.s, ep.y - 0.2 * C.eye.s, ep.z + 0.08), new V3(ep.x + 0.32, ep.y - 0.45, ep.z), new V3(sx, ep.y - 0.62, ep.z * 0.5), new V3(sx - 0.02, ep.y - 0.7, 0.1)]);
-    acc.add(makeMesh('monoculo_corrente', new THREE.TubeGeometry(ch, 40, 0.012, 6), mGold));
+    const bt = front(0, minY * 0.55); const hold = new THREE.Group(); hold.position.copy(bt.p).addScaledVector(bt.n, FUR * 1.25); orient(hold, bt.n); hold.scale.setScalar(1.45); acc.add(hold);
+    const knot = makeMesh('gravata_no', new THREE.CylinderGeometry(0.075, 0.05, 0.1, 4), M.acc); knot.rotation.y = Math.PI / 4; knot.scale.z = 0.45; knot.position.y = 0.16; hold.add(knot);
+    const blade = new THREE.Shape(); blade.moveTo(-0.055, 0.11); blade.lineTo(0.055, 0.11); blade.lineTo(0.12, -0.2); blade.lineTo(0, -0.31); blade.lineTo(-0.12, -0.2); blade.closePath();
+    const bg = new THREE.ExtrudeGeometry(blade, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 3 }); bg.translate(0, 0, -0.02);
+    hold.add(makeMesh('gravata_lamina', bg, M.acc));
   } else if (C.acc === 'antena') {
     const stm = makeMesh('antena_haste', new THREE.CylinderGeometry(0.022, 0.022, 0.56, 10), M.acc); stm.position.y = topY + 0.24; acc.add(stm);
-    const ball = makeMesh('antena_bola', new THREE.SphereGeometry(0.1, 28, 20), mGlow); ball.position.y = topY + 0.54; acc.add(ball); rig.glow = ball;
+    const ball = makeMesh('antena_bola', new THREE.SphereGeometry(0.1, 28, 20), M.acc); ball.position.y = topY + 0.54; acc.add(ball);
     rig.wobble = true;
-    const ck = front(0.18, -0.5); const hold2 = new THREE.Group(); hold2.position.copy(ck.p).addScaledVector(ck.n, FUR * 0.9); orient(hold2, ck.n); acc.add(hold2);
-    const face = makeMesh('relogio', new THREE.CylinderGeometry(0.22, 0.22, 0.04, 48), mClockFace); face.rotation.x = Math.PI / 2; hold2.add(face);
-    const rimC = makeMesh('relogio_aro', new THREE.TorusGeometry(0.22, 0.035, 14, 48), M.acc); rimC.position.z = 0.02; hold2.add(rimC);
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, big = k % 3 === 0; const d = makeMesh('relogio_marca', new THREE.SphereGeometry(big ? 0.018 : 0.01, 8, 6), mInk, false); d.position.set(Math.sin(a) * 0.165, Math.cos(a) * 0.165, 0.025); hold2.add(d); }
-    const mkHand = (len, w, name) => { const g = new THREE.Group(); const b = makeMesh(name, new THREE.BoxGeometry(w, len, 0.012), mInk, false); b.position.y = len / 2 - 0.02; g.add(b); g.position.z = 0.03; hold2.add(g); return g; };
-    rig.clock = { h: mkHand(0.11, 0.026, 'ponteiro_hora'), m: mkHand(0.16, 0.018, 'ponteiro_min') };
-    const pin = makeMesh('relogio_pino', new THREE.SphereGeometry(0.022, 12, 8), mOrange, false); pin.position.z = 0.04; hold2.add(pin);
   } else if (C.acc === 'codigo') {
-    const headTop0 = topY - minY + FUR;
     const mk = pts => { const s = new THREE.Shape(); s.moveTo(...pts[0]); pts.slice(1).forEach(p => s.lineTo(...p)); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 2 }); g.translate(0, 0, -0.025); return g; };
-    const glyph = new THREE.Group(); glyph.name = 'codigo_simbolo';
-    const lt = makeMesh('codigo_menor', mk([[0.12, 0.16], [-0.1, 0], [0.12, -0.16], [0.12, -0.09], [-0.01, 0], [0.12, 0.09]]), mCode); lt.position.x = -0.26; glyph.add(lt);
-    const sl = makeMesh('codigo_barra', mk([[-0.075, -0.18], [-0.02, -0.18], [0.075, 0.18], [0.02, 0.18]]), mCode); glyph.add(sl);
-    const gt = makeMesh('codigo_maior', mk([[-0.12, 0.16], [0.1, 0], [-0.12, -0.16], [-0.12, -0.09], [0.01, 0], [-0.12, 0.09]]), mCode); gt.position.x = 0.26; glyph.add(gt);
-    glyph.position.y = headTop0 + 0.42; a.root.add(glyph); rig.glyph = glyph; rig.glyphY = glyph.position.y;
-    const orbs = new THREE.Group(); orbs.name = 'orbitas'; orbs.position.y = headTop0 * 0.55; orbs.rotation.x = 0.35; orbs.rotation.z = -0.2; a.root.add(orbs);
-    [0, 1, 2].forEach(k => { const o = makeMesh('orbita_bit', new THREE.SphereGeometry(0.045, 16, 12), mCode, false); const an = k / 3 * Math.PI * 2; o.position.set(Math.cos(an) * 1.08, 0, Math.sin(an) * 1.08); orbs.add(o); });
-    rig.orbs = orbs;
-    const ly = -0.62, lz = front(0, ly).p.z + FUR + 0.26;
-    const lap = new THREE.Group(); lap.name = 'notebook'; lap.position.set(0, ly, lz); acc.add(lap); rig.laptop = lap; rig.lapY = ly;
-    lap.add(makeMesh('notebook_base', new THREE.BoxGeometry(0.7, 0.024, 0.46), mAlu));
-    const keys = makeMesh('notebook_teclado', new THREE.BoxGeometry(0.58, 0.006, 0.2), mBezel, false); keys.position.set(0, 0.014, -0.06); lap.add(keys);
-    const pad = makeMesh('notebook_trackpad', new THREE.BoxGeometry(0.2, 0.004, 0.11), new THREE.MeshPhysicalMaterial({ name: 'trackpad', color: 0x2A2B2F, metalness: 0.6, roughness: 0.4 }), false); pad.position.set(0, 0.013, 0.12); lap.add(pad);
-    const hinge = new THREE.Group(); hinge.position.set(0, 0.012, 0.22); hinge.rotation.x = 0.22; lap.add(hinge);
-    const scr = makeMesh('notebook_tela', new THREE.BoxGeometry(0.7, 0.46, 0.016), mAlu); scr.position.y = 0.23; hinge.add(scr);
-    const bez = makeMesh('notebook_moldura', new THREE.PlaneGeometry(0.68, 0.44), mBezel, false); bez.rotation.y = Math.PI; bez.position.set(0, 0.23, -0.0085); hinge.add(bez);
-    const disp = makeMesh('notebook_display', new THREE.PlaneGeometry(0.64, 0.4), mScreen, false); disp.rotation.y = Math.PI; disp.position.set(0, 0.235, -0.009); hinge.add(disp);
-    const pearS = new THREE.Shape(); const PP = 48;
-    for (let k = 0; k <= PP; k++) { const a = k / PP * Math.PI * 2, y = Math.cos(a), sw = 0.62 + 0.38 * (1 - y) / 2, r = (0.5 + 0.5 * (1 - (y + 1) / 2)) * 0.9; const x = Math.sin(a) * (y > 0.2 ? 0.55 * sw + 0.12 * (1 - y) : sw) * 0.05, yy = y * 0.065 - (y < 0 ? 0.012 * (1 - Math.abs(Math.sin(a))) : 0); k ? pearS.lineTo(x, yy) : pearS.moveTo(x, yy); }
-    const pearG = new THREE.ExtrudeGeometry(pearS, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 4 });
-    const pear = makeMesh('logo_pera', pearG, mPear, false); pear.position.set(0, 0.235, 0.008); hinge.add(pear);
-    const stem = makeMesh('logo_pera_cabo', new THREE.BoxGeometry(0.006, 0.026, 0.004), mPear, false); stem.position.set(0.002, 0.312, 0.01); stem.rotation.z = -0.25; hinge.add(stem);
-    const leaf = makeMesh('logo_pera_folha', new THREE.SphereGeometry(1, 16, 8), mPear, false); leaf.scale.set(0.018, 0.008, 0.002); leaf.position.set(0.018, 0.316, 0.01); leaf.rotation.z = 0.5; hinge.add(leaf);
+    const bt = front(0, minY * 0.42); const glyph = new THREE.Group(); glyph.name = 'codigo_simbolo';
+    glyph.position.copy(bt.p).addScaledVector(bt.n, FUR * 1.2); orient(glyph, bt.n); glyph.scale.setScalar(0.62); acc.add(glyph);
+    const lt = makeMesh('codigo_menor', mk([[0.12, 0.16], [-0.1, 0], [0.12, -0.16], [0.12, -0.09], [-0.01, 0], [0.12, 0.09]]), M.acc); lt.position.x = -0.26; glyph.add(lt);
+    glyph.add(makeMesh('codigo_barra', mk([[-0.075, -0.18], [-0.02, -0.18], [0.075, 0.18], [0.02, 0.18]]), M.acc));
+    const gt = makeMesh('codigo_maior', mk([[-0.12, 0.16], [0.1, 0], [-0.12, -0.16], [-0.12, -0.09], [0.01, 0], [-0.12, 0.09]]), M.acc); gt.position.x = 0.26; glyph.add(gt);
   } else if (C.acc === 'headset') {
     const hy = C.eye.y - 0.06, R = side(hy).p.x + FUR * 0.7, top = topY + FUR + 0.04;
     const band = makeMesh('fone_arco', new THREE.TorusGeometry(R, 0.045, 16, 72, Math.PI), M.acc); band.scale.y = (top - hy) / R; band.position.y = hy; acc.add(band);
@@ -391,14 +415,14 @@ function buildAgent(a) {
 
   // FX above head (in root, not squashed)
   const headTop = topY - minY + FUR;
-  const fx = new THREE.Group(); fx.name = 'efeitos'; fx.position.y = headTop + (C.acc === 'codigo' ? 0.85 : C.acc === 'helice' || C.acc === 'antena' ? 0.5 : 0.2); a.root.add(fx);
+  const fx = new THREE.Group(); fx.name = 'efeitos'; fx.position.y = headTop + (C.acc === 'helice' || C.acc === 'antena' ? 0.5 : 0.2); a.root.add(fx);
   const zzz = [0, 1, 2].map(i => { const m = makeMesh('zzz', zGeo, new THREE.MeshStandardMaterial({ name: 'zzz', color: 0x6B7FD7, roughness: 0.4, transparent: true }), false); m.visible = false; fx.add(m); return m; });
   const dots = [0, 1, 2].map(i => { const m = makeMesh('pensando', new THREE.SphereGeometry(0.06, 16, 12), mInk, false); m.position.set(0.35 + i * 0.17, 0.12, 0); m.visible = false; fx.add(m); return m; });
   const ex = new THREE.Group(); ex.name = 'exclamacao'; ex.add(makeMesh('ex_haste', new THREE.CapsuleGeometry(0.05, 0.2, 6, 12), mOrange, false)); const exd = makeMesh('ex_ponto', new THREE.SphereGeometry(0.055, 16, 12), mOrange, false); exd.position.y = -0.24; ex.add(exd); ex.position.set(0.3, 0.35, 0); ex.visible = false; fx.add(ex);
   const steam = [0, 1, 2, 3].map(i => { const m = makeMesh('vapor', new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ name: 'vapor', color: 0xFFFFFF, roughness: 1, emissive: 0xFFFFFF, emissiveIntensity: 0.3, transparent: true }), false); m.visible = false; fx.add(m); return m; });
   const sparks = [0, 1, 2].map(i => { const m = makeMesh('brilhinho', new THREE.OctahedronGeometry(1, 0), mSpark, false); m.visible = false; fx.add(m); return m; });
   const tear = makeMesh('lagrima', new THREE.SphereGeometry(1, 20, 14), mTear, false); tear.scale.set(0.045, 0.07, 0.04); tear.visible = false; bodyG.add(tear);
-  const bubG = new THREE.Group(); bubG.name = 'balao'; const bx = C.acc === 'codigo' ? 0.95 : 0.78, by = headTop + (C.acc === 'codigo' ? 0.2 : C.acc === 'antena' ? 0.3 : 0.38);
+  const bubG = new THREE.Group(); bubG.name = 'balao'; const bx = 0.78, by = headTop + (C.acc === 'antena' ? 0.3 : 0.38);
   bubG.position.set(bx, by, 0.2); bubG.visible = false; bubG.scale.setScalar(0.001); a.root.add(bubG);
   const bBody = makeMesh('balao_corpo', new THREE.CapsuleGeometry(0.17, 0.26, 8, 24), mBubble, false); bBody.rotation.z = Math.PI / 2; bBody.scale.z = 0.42; bubG.add(bBody);
   const bTail = makeMesh('balao_ponta', new THREE.ConeGeometry(0.075, 0.16, 20), mBubble, false); bTail.rotation.z = Math.PI - 0.65; bTail.scale.z = 0.42; bTail.position.set(-0.2, -0.16, 0); bubG.add(bTail);
